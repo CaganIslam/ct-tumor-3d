@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3D model viewer</title>
+<style>
+body{margin:0;background:#ffffff;color:#222a33;font:15px -apple-system,sans-serif;overflow:hidden}
+#info{position:fixed;left:16px;top:14px;line-height:1.7;z-index:5}
+#status{position:fixed;left:16px;bottom:14px;color:#9aa4b0;font-size:13px;z-index:5}
+b{font-weight:600}
+small{color:#6b7683}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="info"><b id="title">3D model</b><br>
+<small>drag to rotate, scroll to zoom</small><br>
+<small>Research and education only. Not for clinical use.</small></div>
+<div id="status">loading model...</div>
+<script type="module">
+// Serve the repository root over HTTP and open
+//   viewer/?model=../out/<case>/all.glb
+// Structures whose vertex colors carry an alpha below 1 are drawn semi-transparent.
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js";
+
+const statusEl = document.getElementById("status");
+window.onerror = e => { statusEl.textContent = "error: " + e; };
+
+const model = new URLSearchParams(location.search).get("model") || "../out/all.glb";
+document.getElementById("title").textContent = model;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 5000);
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8dee6, 2.6));
+const light1 = new THREE.DirectionalLight(0xffffff, 1.7);
+light1.position.set(1, 1, 1);
+scene.add(light1);
+const light2 = new THREE.DirectionalLight(0xffffff, 0.8);
+light2.position.set(-1, -0.5, -1);
+scene.add(light2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+let current = null;
+function load(path) {
+  if (current) { scene.remove(current); current = null; }
+  const url = path + (path.includes("?") ? "&" : "?") + "v=" + Date.now();
+  new GLTFLoader().load(url, gltf => {
+    const object = gltf.scene;
+    object.traverse(c => {
+      if (!c.isMesh) return;
+      c.geometry = mergeVertices(c.geometry, 1e-4);
+      c.geometry.computeVertexNormals();
+      c.material.flatShading = false;
+      c.material.side = THREE.DoubleSide;
+      const color = c.geometry.attributes.color;
+      let transparent = c.material.opacity < 1;
+      if (color && color.itemSize === 4) {
+        let minAlpha = 1;
+        for (let i = 0; i < color.count; i++) minAlpha = Math.min(minAlpha, color.getW(i));
+        if (minAlpha < 0.98) transparent = true;
+      }
+      c.material.transparent = transparent;
+      c.material.depthWrite = !transparent;
+      c.material.alphaTest = 0;
+      c.material.roughness = 0.55;
+      c.material.metalness = 0.0;
+    });
+    const box = new THREE.Box3().setFromObject(object);
+    const center = box.getCenter(new THREE.Vector3());
+    const diagonal = box.getSize(new THREE.Vector3()).length();
+    object.position.sub(center);
+    const group = new THREE.Group();
+    group.add(object);
+    group.rotation.set(0, 0, Math.PI / 2);
+    scene.add(group);
+    current = group;
+    camera.position.set(0, 0, diagonal * 1.35);
+    controls.update();
+    let vertices = 0, triangles = 0;
+    object.traverse(c => {
+      if (!c.isMesh) return;
+      vertices += c.geometry.attributes.position.count;
+      triangles += c.geometry.index ? c.geometry.index.count / 3 : 0;
+    });
+    statusEl.textContent = vertices + " vertices, " + triangles + " triangles";
+  }, progress => {
+    statusEl.textContent = progress.total
+      ? "loading " + Math.round(100 * progress.loaded / progress.total) + "%"
+      : "loading model...";
+  }, () => {
+    statusEl.textContent = "model could not be loaded: " + path;
+  });
+}
+load(model);
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+(function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>

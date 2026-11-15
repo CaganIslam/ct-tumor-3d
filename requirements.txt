@@ -1,0 +1,8 @@
+# Versions the prototype was run with (Python 3.11, macOS on Apple silicon).
+# Organ segmentation uses TotalSegmentator, installed separately (see README).
+nibabel==5.4.2
+numpy==2.4.6
+scipy==1.17.1
+scikit-image==0.26.0
+trimesh==5.1.0
+fast-simplification==0.2.0

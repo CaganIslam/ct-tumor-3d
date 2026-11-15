@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+
+# Medical images, masks and generated models are never committed.
+# Datasets keep their own licenses; download them from the source (see README).
+data/
+out/
+*.nii
+*.nii.gz
+*.stl
+*.glb
+
+# macOS
+.DS_Store
