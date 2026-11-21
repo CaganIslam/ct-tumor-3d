@@ -16,9 +16,15 @@
 - datastore: none; files in a folder per case
 - hosting: none; everything runs locally
 
-Planned: nnInteractive, LesionLocator and VISTA3D as promptable models, on a
-GPU server. The checkpoints of nnInteractive and LesionLocator are released for
-non-commercial use.
+Ready automatic lesion models: the `liver_lesions`, `lung_nodules` and
+`kidney_cysts` tasks of TotalSegmentator, whose weights download on first use
+(about 230 MB and 765 MB for the first two).
+
+Planned: the region finder with nnU-Net v2 (Apache-2.0), trained on a GPU
+server; nnInteractive, LesionLocator and ULS+ as promptable models for the
+correction step. The LesionLocator code is GPL-3.0 and its weights CC BY-NC-SA
+4.0; the ULS+ weights are marked non-commercial on Hugging Face. Training data
+licenses are listed in [research/02-data-inventory.md](research/02-data-inventory.md).
 
 ## External providers
 

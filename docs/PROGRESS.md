@@ -11,6 +11,63 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-11-16 - Target organs, volume-keeping meshes, training pipeline checked
+
+- What changed:
+  - target organs for the first semester: adrenal glands and spleen
+    (`docs/research/03-target-organs.md`; Merlin Plus 262 and 186 tumor
+    masks, Adrenal-ACC-Ki67-Seg as external adrenal test);
+  - `mask_to_mesh.py`: iso-level chosen so that the surface encloses the mask
+    volume, Taubin with nu > lambda, Gaussian width a tenth of the equivalent
+    diameter (0.5 to 2.5 mm), outward normals, organs semi-transparent;
+  - viewer: each mesh gets its own material (meshes without a glTF material
+    shared one default material, so the last mesh decided the transparency);
+  - new: `make_finder_labels.py`, `build_nnunet_dataset.py`, `candidates.py`,
+    `froc.py`, `report_flags.py`, `select_merlin_cases.py`.
+- Verification:
+  - expert masks of KiTS23 case_00023, 00003, 00000: mesh volume within 0.4%
+    of the mask for the three tumors and the three kidneys, checked with
+    `mesh_fidelity.py check`; the fixed level 0.5 gives -27.6% for the
+    3.55 mL tumor;
+  - the viewer shows the tumor through the semi-transparent kidney (headless
+    Chrome screenshot);
+  - `froc.py --selftest` and `report_flags.py --selftest` (11 sentences) pass;
+    the scope rule passes a synthetic case;
+  - dry run on the three KiTS23 cases (laptop, mps): nnU-Net
+    `--verify_dataset_integrity` accepts the ignore label; preprocessing 69 s,
+    one epoch 1,612 s, prediction of one case 464 s; maximum probability after
+    one epoch 0.06, FROC sensitivity 0 (no usable model, pipeline check only).
+- Notes for next time:
+  - FROC hits need an IoU of at least 0.1 by default: with "any overlap" one
+    huge region of an untrained model "found" the lesion;
+  - `select_merlin_cases.py` is untested: the folder layout of the Merlin Plus
+    archives and the column names of `reports_final.xlsx` are assumptions;
+  - at 27 minutes per epoch, 1,000 epochs would take about 19 days on the
+    laptop: training needs the GPU server.
+
+## 2026-11-15 - Region finder plan, survey and ready-model baseline
+
+- What changed: the plan now starts with a region finder trained in this
+  project (nnU-Net, one lesion class, ignore label outside each dataset's
+  scope). Survey of methods and data in `docs/research/` (ten literature
+  searches, 42 claims checked against primary sources). BLUEPRINT, README,
+  ARCHITECTURE and STACK follow the new plan. New: `scripts/run_ready_lesion_models.sh`
+  (TotalSegmentator's liver lesion, lung nodule and kidney cyst tasks) and
+  `src/region_metrics.py` (predicted regions against expert lesions, lesion by
+  lesion, false positives only inside the labeled scope).
+- Verification, on KiTS23 case_00023, case_00003 and case_00000 (data kept
+  locally), outputs of the three tasks merged:
+  - none of the three kidney tumors was found in a useful sense; in
+    case_00000 the kidney cyst task marked 0.48 mL, 89% of it inside the
+    tumor, covering 5% of the 8.66 mL tumor (IoU 0.05);
+  - no false positive inside the kidneys; 3 regions in case_00003 and 2 in
+    case_00000 lie outside the kidneys and cannot be judged with KiTS23 labels;
+  - the three tasks take 96 to 103 s per case on Apple silicon (mps); the
+    first run downloaded about 1.2 GB of weights.
+- Notes for next time: KiTS23 becomes training data for the finder, so this
+  baseline is a demonstration; the comparison with the finder needs held-out
+  test sets.
+
 ## 2026-11-15 - Repository created, prototype imported
 
 - What changed: the feasibility prototype of 23 September 2026 and the two
