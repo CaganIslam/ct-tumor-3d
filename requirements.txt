@@ -6,3 +6,12 @@ scipy==1.17.1
 scikit-image==0.26.0
 trimesh==5.1.0
 fast-simplification==0.2.0
+# promptable model of the correction loop; its weights (CC BY-NC-SA 4.0) download on first use
+nnInteractive==2.7.0
+torch==2.15.0
+# reading the DICOM of Adrenal-ACC-Ki67-Seg (scripts/download_adrenal_acc.py, scripts/convert_adrenal_acc.py)
+SimpleITK==2.5.8
+pydicom==3.0.2
+highdicom==0.29.0
+# tests
+pytest==9.2.0
