@@ -121,11 +121,13 @@ By 21 December 2026 the system is to meet FR-1 to FR-3 and FR-6 to FR-10, and
 FR-4 and FR-5 with simulated prompts. The interactive form of FR-4, FR-11 and
 FR-12 are planned for the follow-up course in spring 2027.
 
-Today the prototype covers FR-2 and FR-6 for one kidney case, with the expert
-mask standing in for the approved mask. The measurement behind FR-7 exists as a
-separate script. The viewer of FR-8 exists, but the exported models carry no
-transparency yet. The ready automatic lesion models (TotalSegmentator's lesion
-tasks) can be run and checked lesion by lesion.
+Today the prototype covers FR-2, FR-4 and FR-5 with simulated prompts, FR-6
+to FR-10 and NFR-4 to NFR-6 on Adrenal-ACC-Ki67-Seg: organ masks, the
+correction loop with nnInteractive and the simulated clinician of ADR 2 (every
+round stored), 3D models with their fidelity, a batch mode and a page that
+lists the cases. The region finder (FR-1, FR-3) is not trained, so the loop
+starts from the clinician's first click. The ready automatic lesion models
+(TotalSegmentator's lesion tasks) can be run and checked lesion by lesion.
 
 ## Success criteria (21 December 2026)
 

@@ -17,14 +17,17 @@ Boğaziçi University, fall 2026.
 
 ## Status
 
-Early prototype. The parts that exist run on a laptop. The central parts, the
-region finder and the loop in which the clinician corrects it with a
-promptable model, are designed but not built. The region finder needs a GPU
-server for training.
+Prototype. The parts that exist run on a laptop. The correction loop runs end
+to end with a simulated clinician and nnInteractive on Adrenal-ACC-Ki67-Seg:
+organ context, prompts round by round, every round stored, a 3D model with its
+fidelity check, and a page that lists the cases. The region finder that comes
+in front of the loop is designed but not trained; it needs a GPU server. The
+loop already accepts its candidate regions as round 0 (`--finder-dir`), tested
+with a toy model only.
 
 | Part | Status |
 |---|---|
-| Organ segmentation | run with the TotalSegmentator command line, not wrapped yet |
+| Organ segmentation | `src/organ_context.py` (TotalSegmentator, six abdominal organs) |
 | Mask to 3D model, volume kept within 0.5% on three test cases | `src/mask_to_mesh.py` |
 | Fidelity check (mesh volume against mask volume) | `src/mesh_fidelity.py`, a separate script |
 | Organ masks against expert masks | `src/organ_metrics.py`, kidney only |
@@ -35,27 +38,51 @@ server for training.
 | Candidate regions from a probability map; FROC metric | `src/candidates.py`, `src/froc.py` |
 | Report-guided scope (lesion mentions in report text) | `src/report_flags.py` |
 | Region finder (nnU-Net, one lesion class) | pipeline checked on three cases; not trained |
-| Promptable models for the correction step (nnInteractive, LesionLocator, ULS+) | not implemented |
-| Correction loop that stores every round | not implemented |
+| Promptable models for the correction step | `src/promptable.py`: nnInteractive behind one interface; LesionLocator and ULS+ planned |
+| Correction loop that stores every round, with a simulated clinician | `src/session.py`, `src/prompts.py` |
+| Batch run end to end, resumable | `src/run_pipeline.py`, `scripts/run_pipeline.sh` |
+| Summary of a batch run | `src/evaluation.py`, `viewer/cases.html` |
 | Prompt tools in the interface | not implemented |
 
-Until the loop exists, the tumor mask comes from the expert annotation of the
-dataset. It stands in for the mask that a clinician would approve.
+In the batch run the expert mask of the dataset stands in for the clinician:
+it decides where the simulated clinician clicks and when a mask is accepted
+(Dice of at least 0.90, at most five rounds; see
+[ADR 2](docs/adr/0002-simulated-clinician-and-model-interface.md)).
 
 ## What the prototype showed
 
-Measured on two cases of KiTS23 (case_00023 and case_00003):
+The correction loop, run on 52 cases of Adrenal-ACC-Ki67-Seg with nnInteractive
+and the simulated clinician (21 November 2026, laptop GPU):
+
+- The simulated clinician accepted the mask (Dice of at least 0.90 against the
+  expert mask) in 45 of 52 cases within five rounds: in 25 after the first
+  click, in 12 after one correction, in 8 after two to four. In the other 7
+  cases the best round is kept and marked as not accepted (Dice 0.64 to 0.89).
+- Mean Dice is 0.820 after the first click and 0.910 for the kept masks.
+- One round takes a median of 1.4 s (90th percentile 4.7 s); the organ masks
+  take about 24 s per case.
+- Every lesion mesh is within 0.51% of its mask volume (target: 5%), and all
+  342 exported meshes are closed. Three adrenal gland meshes smaller than
+  0.2 mL deviate by 7% to 13%.
+
+The region finder did not take part: the loop started from the first click.
+The numbers of rounds come from a simulator that sees the expert mask, so they
+estimate the effort of a clinician and do not measure it.
+
+Earlier, measured on two cases of KiTS23 (case_00023 and case_00003):
 
 - The kidney masks of TotalSegmentator agree with the expert kidney labels
   (Dice 0.930 and 0.936).
 - TotalSegmentator labels 99.1% and 93.7% of the expert tumor voxels as kidney,
   so the tumor needs its own segmentation step.
-- With the current smoothing, the tumor mesh of case_00023 encloses 2.78 mL
+- With the first version of the smoothing, the tumor mesh of case_00023 encloses 2.78 mL
   while its mask has 3.55 mL (-21.8%). The kidney meshes of the same case stay
   within 0.5% of their masks. The fidelity of the 3D model therefore has to be
   measured and controlled. The target is a difference of at most 5%.
 
-Only case_00023 went through the whole chain (organ masks, 3D model, viewer).
+Of the KiTS23 cases, only case_00023 went through the whole chain (organ masks,
+3D model, viewer). The mesh export has since been changed to keep the mask
+volume (within 0.4% on the three KiTS23 cases checked).
 
 ## Run it
 
@@ -125,21 +152,59 @@ OUT=out/case_00023
    # http://localhost:8000/viewer/?model=../out/case_00023/expert_models/all.glb
    ```
 
+## Run the loop on Adrenal-ACC-Ki67-Seg
+
+Adrenal-ACC-Ki67-Seg (53 patients, contrast CT with one expert mask of the
+adrenocortical carcinoma each) is public under CC BY 4.0. The first script
+downloads only the segmentation series and the CT series they refer to (about
+5 GB), the second converts them to NIfTI and checks that every mask frame lies
+on its CT slice. One case, Adrenal_Ki67_Seg_014, fails this check (its mask
+frames lie up to 5.5 mm away from the CT slices they refer to) and is left out,
+so 52 cases remain.
+
+```sh
+.venv/bin/python scripts/download_adrenal_acc.py --out data/adrenal_acc/dicom
+.venv/bin/python scripts/convert_adrenal_acc.py --dicom data/adrenal_acc/dicom --out data/adrenal_acc/nifti
+```
+
+Then run every case: organ masks, the correction loop with the simulated
+clinician (nnInteractive; its weights download on first use), the relation of
+the region to the organs, and the 3D models. The shell loop restarts the worker
+every three cases to free GPU memory, and finished steps are skipped, so the
+run can be stopped and resumed.
+
+```sh
+TOTALSEG=$(command -v TotalSegmentator) sh scripts/run_pipeline.sh data/adrenal_acc/nifti out/adrenal_acc
+.venv/bin/python src/evaluation.py out/adrenal_acc
+python3 -m http.server 8000
+# http://localhost:8000/viewer/cases.html?run=../out/adrenal_acc
+```
+
+Each case folder holds `manifest.json` (prompts, Dice and time per round,
+organ relations, model statistics), `organs/`, `rounds/round_<k>.nii.gz` and
+`models/` (STL per structure and `all.glb`). Tests: `.venv/bin/python -m pytest tests`.
+
 ## Data
 
 This repository contains no medical images, no masks and no generated models.
 
 The prototype used KiTS23 (kidney tumors), which is available from
-https://github.com/neheller/kits23 under a CC BY-NC-SA license. Datasets and
-model weights keep their own licenses, and several of them are for
-non-commercial use only.
+https://github.com/neheller/kits23 under a CC BY-NC-SA license. The batch run
+uses Adrenal-ACC-Ki67-Seg from The Cancer Imaging Archive under CC BY 4.0
+(Ahmed, A. et al., https://doi.org/10.7937/1FPG-VM46). Datasets and model
+weights keep their own licenses, and several of them are for non-commercial use
+only: the nnInteractive weights are CC BY-NC-SA 4.0.
 
 ## Known gaps
 
-- The promptable model, the correction loop and the prompt tools do not exist yet.
-- Mesh coordinates are voxel indices scaled by the voxel spacing. The
-  orientation stored in the image header is not applied.
-- There are no automated tests yet.
+- The region finder is not trained, so the loop starts from the clinician's
+  first click; the prompts come from a simulator, and the prompt tools of the
+  interface do not exist yet.
+- The batch run writes its meshes in scanner coordinates (RAS, mm) and the
+  viewer shows them from the front (`frame=ras`). `src/mask_to_mesh.py` on its
+  own still writes voxel indices scaled by the voxel spacing.
+- The tests cover the prompt simulator, the loop with a toy model and the mesh
+  volume; there is no test of a real model adapter yet.
 
 ## Plan
 
@@ -147,11 +212,12 @@ The final deliverables are due on 21 December 2026. In order:
 
 1. Train a first region finder on public data and evaluate it on a test set in
    which every lesion is labeled.
-2. Connect the finder to the correction step with a promptable model and
-   simulated clinician prompts, storing every round.
+2. Connect the finder to the correction step. The step itself runs: a
+   promptable model with simulated clinician prompts, storing every round.
 3. Make the smoothing depend on the lesion size and report the fidelity with
    every exported model.
-4. Run the pipeline end to end on at least 10 cases of the shared test sets.
+4. Run the pipeline end to end on at least 10 cases of the shared test sets
+   (done for the loop on Adrenal-ACC-Ki67-Seg; the finder is still missing).
 
 Details are in [docs/BLUEPRINT.md](docs/BLUEPRINT.md). The survey behind the
 plan is in [docs/research/](docs/research/).

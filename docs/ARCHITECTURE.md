@@ -8,6 +8,12 @@
 
 ```
 src/
+  run_pipeline.py     batch run of a dataset, step by step, resumable (FR-10)
+  organ_context.py    TotalSegmentator organ masks; overlap and distance of the region to each organ
+  session.py          the correction loop of one case; stores every round
+  prompts.py          prompt record and the simulated clinician
+  promptable.py       promptable models behind one interface (nnInteractive)
+  evaluation.py       summary of a batch run (CSV, JSON for the viewer, Markdown)
   mask_to_mesh.py     masks to one STL per structure and all.glb
   mesh_fidelity.py    mesh volume against mask volume (check, sweep)
   organ_metrics.py    TotalSegmentator kidney masks against expert labels
@@ -18,9 +24,13 @@ src/
   froc.py             lesion-level FROC (self-test included)
   report_flags.py     lesion mentions of the target organs in report text (self-test included)
 scripts/
+  run_pipeline.sh     restarts run_pipeline.py every three cases (frees GPU memory)
+  download_adrenal_acc.py, convert_adrenal_acc.py   Adrenal-ACC-Ki67-Seg from TCIA to NIfTI
   run_ready_lesion_models.sh   TotalSegmentator lesion tasks (ready-model baseline)
 viewer/
   index.html          static three.js page that loads a GLB file
+  cases.html          table of a batch run with a link to each 3D model
+tests/                pytest: prompt simulator, loop with a toy model, mesh volume
 docs/                 living docs and decision records
 ```
 
@@ -29,11 +39,11 @@ The scripts are flat for now. They move into the modules below as those are buil
 | Module (planned) | Role |
 |---|---|
 | `finder` | trains the region finder (nnU-Net, one lesion class) and applies it; builds the label maps of the scope rule |
-| `session` | owns the state of a case and drives the loop |
-| model adapters | one adapter per promptable model (nnInteractive, LesionLocator, VISTA3D) behind one interface |
-| `prompts` | prompt types and the clinician simulator (reused from the CMPE 537 project) |
+| `session` | owns the state of a case and drives the loop; built as `session.py` and `run_pipeline.py` |
+| model adapters | one adapter per promptable model behind one interface; `promptable.py` has nnInteractive, LesionLocator and VISTA3D are planned |
+| `prompts` | prompt types and the clinician simulator; built as `prompts.py` (clicks; boxes and scribbles planned) |
 | meshing | mask to mesh, scene assembly for the viewer, fidelity check |
-| `evaluation` | reads the stored rounds and the exported meshes and computes the metrics; the two analysis scripts are its starting point |
+| `evaluation` | reads the stored rounds and the exported meshes and computes the metrics; `evaluation.py` covers the batch run |
 
 ## Patterns & methods we use
 
@@ -50,9 +60,22 @@ The scripts are flat for now. They move into the modules below as those are buil
   | Surface model | STL, GLB | mesh of organ and tumor with its statistics (triangles, volume, deviation from the mask) |
   | Evaluation record | JSON, CSV | Dice, number of prompts and time for every round |
 
-- **Model access:** an adapter takes the cropped volume, the list of prompts and
-  the previous mask, and returns a new mask. Nothing else in the system knows
-  which model runs.
+- **Model access:** an adapter has `set_volume(volume)`, `set_initial_mask(mask)`
+  and `segment(prompts)`, where `prompts` is the full list of the case so far;
+  it returns the mask after the last prompt. An adapter may keep state between calls and starts over when
+  the list is not a continuation. Arrays are in the voxel order of the NIfTI
+  file. Nothing else in the system knows which model runs (ADR 2).
+- **Simulated clinician:** first click at the centre of the largest lesion, then
+  a click at the most interior point of the largest error region; accepts at
+  Dice 0.90, at most five rounds; keeps the best round when none is accepted
+  (ADR 2).
+- **Region finder in the loop:** `run_pipeline.py --finder-dir` takes one binary
+  candidate mask per case on the CT grid. The candidates are round 0: kept when
+  they hit an expert lesion (IoU of at least 0.1), rejected otherwise; the kept
+  regions are the starting mask of the promptable model.
+- **Case folder:** `manifest.json`, `organs/`, `rounds/round_<k>.nii.gz`,
+  `models/`; the manifest lists the finished steps, and the batch runner skips
+  them.
 - **Scope rule for training labels:** every training case of the region finder
   has the values 0 (background inside the scope), 1 (lesion) and the ignore
   label (everything outside the scope). The scope is the union of the
@@ -63,7 +86,9 @@ The scripts are flat for now. They move into the modules below as those are buil
   every lesion is labeled; outside it they cannot be judged.
 - **Mesh export:** the marching-cubes iso-level is chosen so that the surface
   encloses the mask volume; Taubin smoothing uses nu > lambda; organs are
-  exported semi-transparent, lesions opaque.
+  exported semi-transparent, lesions opaque. The batch run moves every mesh to scanner
+  coordinates (RAS, mm) with the affine of the image, and the viewer turns RAS
+  models to a front view.
 - **Report-guided scope:** for datasets that leave some lesions unannotated
   (Merlin Plus), an organ whose report mentions a lesion without a mask is
   ignored.
@@ -73,12 +98,12 @@ The scripts are flat for now. They move into the modules below as those are buil
 - **Script output:** measurements are printed as one JSON object per line.
 - **Naming:** `snake_case` for Python files; branches are
   `<type>/<area>/<slug>-<issue>`.
-- **Tests:** there is no test suite yet. Until one exists, a change to the
-  meshing code is verified by running it on a reference case and comparing the
-  STL files and the fidelity numbers with the previous output. Planned: unit
-  tests for the prompt simulator, one test per model adapter, a regression test
-  on two reference cases, and a check of the selected test cases against the
-  training lists of the models.
+- **Tests:** `pytest tests` covers the prompt simulator, the loop with a toy
+  model and the mesh volume of a small sphere. A change to the meshing code is
+  also verified by running it on a reference case and comparing the STL files
+  and the fidelity numbers with the previous output. Planned: one test per model
+  adapter, a regression test on two reference cases, and a check of the
+  selected test cases against the training lists of the models.
 
 ## Constraints (the "always / never" list)
 
