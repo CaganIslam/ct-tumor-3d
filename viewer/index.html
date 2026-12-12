@@ -17,6 +17,7 @@ small{color:#6b7683}
 </head>
 <body>
 <div id="info"><b id="title">3D model</b><br>
+<span id="facts"></span>
 <small>drag to rotate, scroll to zoom</small><br>
 <small>Research and education only. Not for clinical use.</small></div>
 <div id="status">loading model...</div>
@@ -33,6 +34,8 @@ const statusEl = document.getElementById("status");
 window.onerror = e => { statusEl.textContent = "error: " + e; };
 
 const model = new URLSearchParams(location.search).get("model") || "../out/all.glb";
+// ?frame=ras for models in scanner coordinates (the batch run writes these)
+const frame = new URLSearchParams(location.search).get("frame");
 document.getElementById("title").textContent = model;
 
 const scene = new THREE.Scene();
@@ -85,7 +88,12 @@ function load(path) {
     object.position.sub(center);
     const group = new THREE.Group();
     group.add(object);
-    group.rotation.set(0, 0, Math.PI / 2);
+    if (frame === "ras") {
+      // scanner coordinates (RAS): look at the patient from the front, head up, patient's right on the left
+      group.setRotationFromMatrix(new THREE.Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1));
+    } else {
+      group.rotation.set(0, 0, Math.PI / 2);
+    }
     scene.add(group);
     current = group;
     camera.position.set(0, 0, diagonal * 1.35);
@@ -106,6 +114,27 @@ function load(path) {
   });
 }
 load(model);
+
+// With ?manifest=<case folder>/manifest.json the page also shows the measurements of the case:
+// region volume, deviation of the mesh from the mask, and the rounds of the correction loop.
+const manifest = new URLSearchParams(location.search).get("manifest");
+if (manifest) {
+  fetch(manifest).then(r => r.json()).then(m => {
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+    const lesion = (m.models.structures || []).find(x => x.name === "lesion") || {};
+    const a = m.session.approved;
+    const dev = lesion.deviation_pct;
+    document.getElementById("title").textContent = m.case;
+    document.getElementById("facts").innerHTML = [
+      `region (red): ${lesion.mask_ml} mL in the mask, ${lesion.mesh_ml} mL in the mesh (${dev > 0 ? "+" : ""}${dev}%)`,
+      `${a.accepted ? "accepted after round " + a.round : "not accepted in " + m.session.rounds.length + " rounds; round " + a.round + " kept"}, Dice ${a.dice} against the expert mask`,
+      (m.organ_context.touching || []).length
+        ? `region touches: ${esc(m.organ_context.touching.join(", ").replaceAll("_", " "))}`
+        : `nearest organ: ${esc(String(m.organ_context.nearest_organ).replaceAll("_", " "))} (${m.organ_context.nearest_distance_mm} mm)`,
+      `organs semi-transparent: ${esc((m.organ_context.organs || []).join(", ").replaceAll("_", " "))}`,
+    ].map(t => `<small>${t}</small><br>`).join("");
+  }).catch(() => {});
+}
 
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;

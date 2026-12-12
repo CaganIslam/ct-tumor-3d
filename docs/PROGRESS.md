@@ -11,6 +11,64 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-11-21 - Correction loop end to end on Adrenal-ACC-Ki67-Seg
+
+- What changed:
+  - `prompts.py`, `promptable.py`, `session.py`: prompt record, simulated
+    clinician, nnInteractive behind the model interface, and the loop that
+    stores every round (ADR 2);
+  - `organ_context.py`: TotalSegmentator masks of six organs, and the overlap
+    and distance of the region to each organ;
+  - `run_pipeline.py`, `scripts/run_pipeline.sh`: batch run with one manifest
+    per case, resumable step by step; `--finder-dir` takes the candidates of the
+    region finder as round 0;
+  - `evaluation.py`, `viewer/cases.html`: summary of a batch run and a page that
+    lists the cases; the viewer shows the measurements of a case and turns
+    models in scanner coordinates (RAS) to a front view;
+  - `scripts/download_adrenal_acc.py`, `scripts/convert_adrenal_acc.py`;
+  - `mask_to_mesh.py`, two fixes: (1) the mesh is built without trimesh's vertex
+    merging; merging the near-duplicate vertices of marching cubes left
+    degenerate faces, Taubin smoothing threw those vertices up to 250 mm away
+    and the mesh was no longer closed (liver in 17 of 52 cases, the lesion in
+    5); (2) a structure that reaches the edge of the scan is padded with empty
+    voxels, so its surface is closed there;
+  - `tests/`: 18 tests (prompt simulator, loop and finder review with a toy
+    model, organ relations, mesh volume and closed meshes, scanner frame).
+- Verification, 52 of the 53 cases (014 is left out: its mask frames do not
+  lie on the CT slices), laptop GPU:
+  - every case went through all four steps without an error;
+  - accepted by the simulated clinician (Dice of at least 0.90 within five
+    rounds): 45 of 52; 25 after the first click, 12 after one correction, 5
+    after two, 2 after three, 1 after four; mean Dice 0.820 after round 1 and
+    0.910 for the kept masks;
+  - not accepted: 003 (0.641; fragmented expert mask), 037 (0.772), 018
+    (0.818), 023, 049, 016 and 040 (0.885 to 0.893); the best round is kept;
+  - 3 of 60 corrections lowered Dice by more than 0.01;
+  - one round takes a median of 1.44 s (90th percentile 4.7 s, whole volume);
+    the organ masks take a median of 24 s per case;
+  - all 342 exported meshes are closed; every lesion mesh is within 0.51% of
+    its mask volume (target 5%); three adrenal gland meshes below 0.2 mL
+    deviate by 6.6% to 13.5%;
+  - round 1 was compared with an independent run of the same model and click
+    in the CMPE 537 project: identical click in 52 of 52 cases, Dice within
+    0.004;
+  - round 0 was checked with nnInteractive on synthetic candidates of one case
+    (`scripts/check_finder_slot.py`): the candidate on the lesion was kept, the
+    one outside rejected, and the loop went from Dice 0.68 to 0.90;
+  - the region touches the liver in 25 cases, a kidney in 43, the spleen in
+    19 and an adrenal gland mask in 27; TotalSegmentator finds no left adrenal
+    gland in 17 cases and no right one in 5 (fewer than 50 voxels).
+- Notes for next time:
+  - the simulated clinician sees the expert mask, so the number of rounds is an
+    estimate of the effort; clicks by hand are still to be done;
+  - a second GPU job on the laptop stalls both; the batch run can be stopped
+    and resumed;
+  - the mesh failure did not show in the volume numbers (deviation below
+    0.1%), only in the picture and in `is_watertight`; the manifest now stores
+    both checks for every structure;
+  - no synthetic shape reproduced the vertex-merging failure, so the tests
+    check closed meshes but would not have caught it; the batch summary does.
+
 ## 2026-11-16 - Target organs, volume-keeping meshes, training pipeline checked
 
 - What changed:

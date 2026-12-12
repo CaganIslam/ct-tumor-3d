@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch run cases</title>
+<style>
+body{margin:0;background:#ffffff;color:#222a33;font:15px -apple-system,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+small,.muted{color:#6b7683}
+ul{padding-left:20px;line-height:1.6}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #e3e7ec;white-space:nowrap}
+th{font-weight:600;color:#4a5562}
+td.num{font-variant-numeric:tabular-nums}
+.no{color:#b4532a}
+a{color:#1d6fb8}
+</style>
+</head>
+<body>
+<main>
+<h1>Batch run</h1>
+<p class="muted">Research and education only. Not for clinical use. The pages show regions, geometry
+and measurements, never a lesion type.</p>
+<ul id="summary"><li>loading summary...</li></ul>
+<div class="wrap"><table>
+<thead><tr><th>Case</th><th>Expert mask (mL)</th><th>Rounds</th><th>Accepted</th><th>Dice after round 1</th>
+<th>Dice of the kept mask</th><th>Mesh vs mask volume</th><th>Organs touching the region</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+</main>
+<script>
+// Serve the repository root over HTTP and open viewer/cases.html?run=../out/adrenal_acc
+const run = new URLSearchParams(location.search).get("run") || "../out/adrenal_acc";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+fetch(run + "/summary.json").then(r => r.json()).then(({summary: s, cases}) => {
+  document.getElementById("summary").innerHTML = [
+    `${esc(s.dataset)}: ${s.cases} cases end to end`,
+    `accepted by the simulated clinician (Dice at least 0.90 within 5 rounds): ${s.accepted} of ${s.cases}`,
+    `mean Dice after round 1: ${s.mean_dice_round_1}; of the kept masks: ${s.mean_dice_final}`,
+    `lesion meshes within 5% of the mask volume: ${s.lesion_meshes_within_5pct} of ${s.cases}`,
+  ].map(t => `<li>${t}</li>`).join("");
+  document.getElementById("rows").innerHTML = cases.map(c => `<tr>
+    <td>${esc(c.case)}</td><td class="num">${c.expert_ml.toFixed(1)}</td><td class="num">${c.rounds}</td>
+    <td class="${c.accepted ? "" : "no"}">${c.accepted ? "yes" : "no"}</td>
+    <td class="num">${c.dice_round_1 === null ? "-" : c.dice_round_1.toFixed(3)}</td><td class="num">${c.dice_final.toFixed(3)}</td>
+    <td class="num">${c.lesion_deviation_pct === null ? "not exported" : (c.lesion_deviation_pct > 0 ? "+" : "") + c.lesion_deviation_pct.toFixed(2) + "%"}</td>
+    <td>${c.organs_touching.map(o => esc(o.replaceAll("_", " "))).join(", ") || "-"}</td>
+    <td><a href="index.html?model=${encodeURIComponent(run + "/" + c.scene)}&manifest=${encodeURIComponent(run + "/" + c.case + "/manifest.json")}&frame=ras">open 3D</a></td></tr>`).join("");
+}).catch(e => { document.getElementById("summary").innerHTML = `<li>could not load ${esc(run)}/summary.json: ${esc(e)}</li>`; });
+</script>
+</body>
+</html>
