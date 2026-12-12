@@ -60,6 +60,8 @@ function load(path) {
     const object = gltf.scene;
     object.traverse(c => {
       if (!c.isMesh) return;
+      // meshes without a glTF material share one default material; give each its own
+      c.material = c.material.clone();
       c.geometry = mergeVertices(c.geometry, 1e-4);
       c.geometry.computeVertexNormals();
       c.material.flatShading = false;
