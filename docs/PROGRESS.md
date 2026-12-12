@@ -20,7 +20,9 @@
     the round-0 mask, the probability map and the ranked candidates;
   - `src/review_server.py`, `viewer/review.html`: worklist, slices with window
     presets, finder proposals, add and remove clicks with nnInteractive, undo,
-    3D view, accept with the lesion mesh; every action logged with its time.
+    3D view, accept with the lesion mesh; every action logged with its time;
+  - `src/new_case.py`: a scan without labels goes the whole way (organ masks,
+    organ meshes, finder) into the worklist.
 - Verification:
   - `tests/test_finder_orientation.py`: orientation round trip and the scope on the RAS
     grid; 20 tests pass;
@@ -29,10 +31,13 @@
     server with mirroring);
   - on the page: start from the kept proposals (Dice 0.906 against the
     reference, no click), one add click (0.940, 2.6 s), accept: mesh 194.3 mL,
-    -0.02% from the mask, closed.
+    -0.02% from the mask, closed;
+  - `new_case.py` on the CT of Adrenal_Ki67_Seg_002 as an unlabeled scan:
+    organs 35 s, finder 35 s; main proposal 126.0 mL (125.6 mL on the server).
 - Notes for next time:
-  - without mirroring the finder leaves more small components; the page shows
-    only those of at least 0.1 mL in the adrenal or spleen region;
+  - the finder also marks lesions of other organs (it was trained on them), so
+    the page lists only proposals in the adrenal or spleen region (at least
+    0.1 mL) and checks those with a score of 50% and at least 0.5 mL;
   - FastAPI request models must be at module level when the module uses
     `from __future__ import annotations`, or the body is read as a query.
 

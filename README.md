@@ -211,6 +211,15 @@ MODEL=<nnUNet_results>/Dataset501_RegionFinder/nnUNetTrainer__nnUNetResEncUNetMP
 # http://127.0.0.1:8732
 ```
 
+A scan nobody has labeled goes the whole way with one command: organ masks
+(TotalSegmentator), organ meshes and the finder; it then appears in the
+worklist (about 35 s for the organs and 35 s for the finder on the laptop):
+
+```sh
+.venv/bin/python src/new_case.py <ct.nii.gz> --model-dir $MODEL --totalseg $(command -v TotalSegmentator) --cases out/new
+.venv/bin/python src/review_server.py --cases out/adrenal_acc out/new
+```
+
 The page has a worklist, the axial, coronal and sagittal slices with window
 presets, the finder's proposals with their score, a 3D view, and add and remove
 clicks (`A`, `R`, undo with `Ctrl Z`). Accepting a mask builds the lesion mesh

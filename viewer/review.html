@@ -252,7 +252,7 @@ async function openCase(cid) {
     $("sClicks").textContent = "0"; $("sVol").textContent = "-"; $("sSec").textContent = "-"; $("sDice").textContent = "-";
     msg(info.candidates ? `${info.candidates.shown.length} proposals shown (${info.candidates.all} raw components)`
                         : "no finder output for this case");
-    const first = info.candidates && info.candidates.shown.find((c) => c.found);
+    const first = info.candidates && (info.candidates.shown.find((c) => c.preselect) || info.candidates.shown[0]);
     if (first) jumpTo(first.centroid_mm);
     $("bStart").disabled = false;
   } catch (e) { msg(e.message, true); } finally { busy(false); }
@@ -264,10 +264,10 @@ function renderCandidates() {
   S.keep = new Set();
   if (!c) { $("candNote").textContent = "The finder has not run on this case."; return; }
   for (const x of c.shown) {
-    if (x.found) S.keep.add(x.rank);
+    if (x.preselect) S.keep.add(x.rank);
     const tr = document.createElement("tr");
     if (!x.found) tr.className = "low";
-    tr.innerHTML = `<td><input type="checkbox" ${x.found ? "checked" : ""}></td><td>${x.rank}</td>
+    tr.innerHTML = `<td><input type="checkbox" ${x.preselect ? "checked" : ""}></td><td>${x.rank}</td>
       <td title="touches: ${x.organ || "no organ mask"}">${x.region.replace("_gland", "").replaceAll("_", " ")}</td>
       <td class="num">${x.volume_ml.toFixed(1)}</td><td class="num">${Math.round(100 * x.max_prob)}%</td>`;
     const box = tr.querySelector("input");
@@ -276,7 +276,7 @@ function renderCandidates() {
     $("cl").appendChild(tr);
   }
   $("candNote").textContent = c.shown.length
-    ? "Checked rows (score 50% or more) start the lesion mask. Click a row to go to it."
+    ? "Checked rows (score 50% or more, 0.5 mL or more) start the lesion mask. Click a row to go to it."
     : "No proposal around the adrenal glands or the spleen.";
 }
 

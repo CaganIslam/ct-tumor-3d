@@ -34,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASE_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 FULL = np.ones((3, 3, 3), dtype=bool)
 MIN_SHOWN_ML = 0.1  # candidates smaller than this are noise at the finder's resolution
+MIN_KEPT_ML = 0.5  # found candidates from this size on are checked when a case opens
 
 
 def dice(a, b):
@@ -52,9 +53,11 @@ class Review:
 
     # ---------- files ----------
     def case_dir(self, cid):
-        if not CASE_RE.match(cid) or not os.path.isdir(os.path.join(self.a.cases, cid)):
-            raise KeyError(cid)
-        return os.path.join(self.a.cases, cid)
+        if CASE_RE.match(cid):
+            for root in self.a.cases:
+                if os.path.exists(os.path.join(root, cid, "manifest.json")):
+                    return os.path.join(root, cid)
+        raise KeyError(cid)
 
     def manifest(self, cid):
         return json.load(open(os.path.join(self.case_dir(cid), "manifest.json")))
@@ -78,12 +81,14 @@ class Review:
         if not os.path.exists(p):
             return None
         rec = json.load(open(p))
+        # only the target regions (adrenal glands, spleen): elsewhere the finder also marks other organs' lesions
         shown = [c for c in rec["candidates"] if c["volume_ml"] >= MIN_SHOWN_ML
-                 and (c.get("organ") or max((c.get("in_scope") or {"x": 0}).values()) > 0)]
+                 and max((c.get("in_scope") or {"x": 0}).values()) > 0]
         for c in shown:  # where the clinician would look: the target organ region it lies in
             sc = c.get("in_scope") or {}
             best = max(sc, key=sc.get) if sc else None
-            c["region"] = (best if best and sc[best] > 0 else None) or (c.get("organ") or "outside")
+            c["region"] = best
+            c["preselect"] = bool(c["found"] and c["volume_ml"] >= MIN_KEPT_ML)
         return {"all": len(rec["candidates"]), "shown": shown, "source": rec.get("source")}
 
     def file_path(self, cid, kind, name):
@@ -104,14 +109,14 @@ class Review:
 
     def worklist(self):
         out = []
-        for cid in sorted(os.listdir(self.a.cases)):
-            if not os.path.exists(os.path.join(self.a.cases, cid, "manifest.json")):
-                continue
+        ids = sorted({c for root in self.a.cases for c in os.listdir(root)
+                      if os.path.exists(os.path.join(root, c, "manifest.json"))})
+        for cid in ids:
             c = self.candidates(cid)
             log = self.log(cid) if os.path.exists(os.path.join(self.a.review, cid, "log.json")) else None
             acc = log and log.get("accepted")
             out.append({"case": cid, "finder": c is not None,
-                        "found": sum(x["found"] for x in c["shown"]) if c else None,
+                        "found": sum(x["preselect"] for x in c["shown"]) if c else None,
                         "status": "accepted" if acc else ("started" if log and log["events"] else "new"),
                         "clicks": acc["clicks"] if acc else None,
                         "lesion_ml": acc["lesion_ml"] if acc else None})
@@ -120,8 +125,9 @@ class Review:
     def case_info(self, cid):
         man = self.manifest(cid)
         ct = nib.load(man["ct"])
-        organs = sorted(f for f in os.listdir(os.path.join(self.case_dir(cid), "models"))
-                        if f.endswith(".stl") and f != "lesion.stl")
+        mdir = os.path.join(self.case_dir(cid), "models")
+        organs = sorted(f for f in os.listdir(mdir) if f.endswith(".stl") and f != "lesion.stl") \
+            if os.path.isdir(mdir) else []
         log = self.log(cid)
         return {"case": cid, "dataset": man.get("dataset"), "license": man.get("license"),
                 "shape": list(ct.shape[:3]), "spacing": [round(float(s), 3) for s in ct.header.get_zooms()[:3]],
@@ -329,14 +335,15 @@ def build_app(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--cases", default="out/adrenal_acc")
+    ap.add_argument("--cases", nargs="+", default=["out/adrenal_acc"], help="one or more folders of cases")
     ap.add_argument("--finder", default="out/finder_A")
     ap.add_argument("--review", default="out/review")
     ap.add_argument("--port", type=int, default=8732)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--no-model", action="store_true")
     a = ap.parse_args()
-    for k in ("cases", "finder", "review"):
+    a.cases = [os.path.abspath(c) for c in a.cases if os.path.isdir(c)]
+    for k in ("finder", "review"):
         setattr(a, k, os.path.abspath(getattr(a, k)))
     os.makedirs(a.review, exist_ok=True)
     import uvicorn
