@@ -11,6 +11,36 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-01 - Region finder trained and tested on the GPU server
+
+- Issue: #1, #2, #3, #7, #9
+- What changed:
+  - `hpc/`: Slurm jobs for data preparation, preprocessing within the 80 GB
+    quota, training, tests and the zero-click loop (`hpc/README.md`);
+  - model A (`Dataset501_RegionFinder`): 1,550 scans (KiTS23 489, MSWAL 484,
+    CancerVerse 446 with adrenal or splenic tumours, MSD liver 131), residual
+    encoder M, fold 0, 1000 epochs; validation Dice 0.705;
+  - model B: the CancerVerse cases only, same split; model C: model A's data
+    plus 273 Merlin Plus training crops.
+- Verification (main lesion per patient, score >= 0.5, IoU >= 0.1):
+  - Adrenal-ACC-Ki67-Seg, external: A finds 46 of 52 (Dice 0.83), B 36 of 52
+    (Dice 0.55); A finds 10 that B misses and B none that A misses (McNemar
+    p = 0.002);
+  - CancerVerse test: adrenal 46 (A) vs 47 (B) of 83; spleen 19 vs 13 of 28,
+    false positives per scan in the spleen scope 0.78 vs 0.26;
+  - Merlin Plus test (129 scans): adrenal 39 (A) vs 38 (B) of 78; spleen 30
+    vs 16 of 51 (p = 0.001); model C was not better than A;
+  - zero-click loop on Adrenal-ACC (51 tumours, nnInteractive, up to five
+    clicks): 38 reach Dice 0.85 without a click; 0.98 clicks per tumour on
+    average against 1.80 when the loop starts from a click;
+  - lesions below 5 mL stay weak: on CancerVerse the finder alone reaches a
+    Dice of 0.26 on them.
+- Notes for next time:
+  - lesions of other organs in the training data help on other hospitals'
+    scans, not on the same source; the gain is from data, not architecture (#8);
+  - named containers do not reliably survive between jobs; `env.sh` reinstalls
+    the packages when they are missing.
+
 ## 2026-11-21 - Correction loop end to end on Adrenal-ACC-Ki67-Seg
 
 - What changed:

@@ -15,3 +15,6 @@ out/
 
 # macOS
 .DS_Store
+
+# Merlin patient ids stay off the repository (Stanford AIMI data use agreement)
+hpc/splits/merlin_*
