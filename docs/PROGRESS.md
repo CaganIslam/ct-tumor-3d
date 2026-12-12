@@ -22,7 +22,7 @@
     presets, finder proposals, add and remove clicks with nnInteractive, undo,
     3D view, accept with the lesion mesh; every action logged with its time.
 - Verification:
-  - `tests/test_finder.py`: orientation round trip and the scope on the RAS
+  - `tests/test_finder_orientation.py`: orientation round trip and the scope on the RAS
     grid; 20 tests pass;
   - Adrenal_Ki67_Seg_001 on the laptop: the finder took 43 s without
     mirroring and found the main lesion (190 mL, score 0.9998; 199 mL on the
