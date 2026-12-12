@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesion Review</title>
+<style>
+  :root {
+    --bg: #0c0f12; --panel: #13181d; --panel2: #1a2026; --line: #262e36; --text: #d7dde3;
+    --muted: #7d8994; --accent: #3fb7a6; --accent2: #2a7f74; --warn: #e0a43a; --bad: #e0675a;
+    --ok: #5cbf6a; --sel: #20323a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; grid-template-rows: 40px 1fr 24px; grid-template-columns: 250px 1fr 330px;
+    grid-template-areas: "top top top" "list view side" "foot foot foot"; }
+  header { grid-area: top; display: flex; align-items: center; gap: 14px; padding: 0 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header .brand { font-weight: 600; letter-spacing: .02em; }
+  header .brand span { color: var(--accent); }
+  header .case { font-family: var(--mono); color: var(--text); }
+  header .meta { color: var(--muted); }
+  header .grow { flex: 1; }
+  .pill { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .pill.ok { color: var(--ok); border-color: #2d5a34; } .pill.bad { color: var(--warn); border-color: #5c4720; }
+  nav { grid-area: list; background: var(--panel); border-right: 1px solid var(--line); display: flex;
+    flex-direction: column; min-height: 0; }
+  nav h2, aside h2 { margin: 0; padding: 8px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); border-bottom: 1px solid var(--line); font-weight: 600; }
+  nav .filter { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  nav input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    padding: 5px 7px; border-radius: 4px; font: inherit; }
+  #worklist { overflow: auto; flex: 1; }
+  table { width: 100%; border-collapse: collapse; }
+  #worklist td { padding: 5px 8px; border-bottom: 1px solid #1b2127; white-space: nowrap; }
+  #worklist tr { cursor: pointer; } #worklist tr:hover { background: var(--panel2); }
+  #worklist tr.sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+  #worklist .id { font-family: var(--mono); font-size: 12px; }
+  .st { font-size: 11px; color: var(--muted); } .st.accepted { color: var(--ok); } .st.started { color: var(--warn); }
+  main { grid-area: view; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  .toolbar .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .toolbar label { color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+    padding: 4px 9px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #3a4652; } button:disabled { opacity: .45; cursor: default; }
+  button.on { background: var(--accent2); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--accent2); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.add.on { background: #23562d; border-color: var(--ok); }
+  button.rem.on { background: #5a2723; border-color: var(--bad); }
+  .stage { position: relative; flex: 1; min-height: 0; background: #000; }
+  #gl2d { width: 100%; height: 100%; display: block; }
+  .stage.clickmode-add { cursor: crosshair; outline: 2px solid var(--ok); outline-offset: -2px; }
+  .stage.clickmode-remove { cursor: crosshair; outline: 2px solid var(--bad); outline-offset: -2px; }
+  .hud { position: absolute; left: 8px; bottom: 8px; font-family: var(--mono); font-size: 11px; color: #aeb8c1;
+    background: rgba(0,0,0,.55); padding: 3px 6px; border-radius: 3px; pointer-events: none; }
+  .busy { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.7); padding: 4px 9px; border-radius: 4px;
+    color: var(--accent); font-size: 12px; display: none; }
+  aside { grid-area: side; background: var(--panel); border-left: 1px solid var(--line); display: flex;
+    flex-direction: column; min-height: 0; overflow: auto; }
+  .view3d { height: 260px; background: #000; border-bottom: 1px solid var(--line); position: relative; }
+  #gl3d { width: 100%; height: 100%; display: block; }
+  .view3d .tag { position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--muted); }
+  section { border-bottom: 1px solid var(--line); }
+  .pad { padding: 8px 12px; }
+  #cands td { padding: 4px 6px; border-bottom: 1px solid #1b2127; font-variant-numeric: tabular-nums; }
+  #cands tr.low td { color: var(--muted); }
+  #cands tr:hover { background: var(--panel2); cursor: pointer; }
+  #cands th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; padding: 4px 6px; }
+  .num { text-align: right; font-family: var(--mono); font-size: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12px; }
+  .stats div:nth-child(odd) { color: var(--muted); }
+  .stats div:nth-child(even) { font-family: var(--mono); text-align: right; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+  kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: #aeb8c1; }
+  .note { font-size: 11.5px; color: var(--muted); }
+  .demo { color: var(--warn); }
+  footer { grid-area: foot; display: flex; gap: 16px; align-items: center; padding: 0 12px; font-size: 11px;
+    color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); }
+  #msg.err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Lesion <span>Review</span></div>
+  <div class="case" id="hCase">no case</div>
+  <div class="meta" id="hMeta"></div>
+  <div class="grow"></div>
+  <div class="pill" id="hModel">model ?</div>
+</header>
+
+<nav>
+  <h2>Worklist</h2>
+  <div class="filter"><input id="filter" placeholder="Filter cases"></div>
+  <div id="worklist"><table><tbody id="wl"></tbody></table></div>
+</nav>
+
+<main>
+  <div class="toolbar">
+    <label>Window</label>
+    <button data-win="-160,240" class="on" title="Abdomen W400 L40">Abdomen</button>
+    <button data-win="-45,105" title="Liver W150 L30">Liver</button>
+    <button data-win="-500,1300" title="Bone W1800 L400">Bone</button>
+    <div class="sep"></div>
+    <label><input type="checkbox" id="tProb" checked> Finder heat</label>
+    <label><input type="checkbox" id="tMask" checked> Lesion</label>
+    <label class="demo"><input type="checkbox" id="tRef"> Reference (demo)</label>
+    <div class="sep"></div>
+    <button id="bAdd" class="add" title="Add region (A)">+ Add</button>
+    <button id="bRem" class="rem" title="Remove region (R)">&minus; Remove</button>
+    <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="gl2d"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="busy" id="busy">working...</div>
+  </div>
+</main>
+
+<aside>
+  <div class="view3d"><canvas id="gl3d"></canvas><div class="tag" id="tag3d">3D</div></div>
+  <section>
+    <h2>Finder proposals</h2>
+    <div class="pad">
+      <table id="cands"><thead><tr><th></th><th>#</th><th>Region</th><th class="num">mL</th><th class="num">Score</th></tr></thead>
+        <tbody id="cl"></tbody></table>
+      <div class="hint" id="candNote">Open a case.</div>
+      <div class="row" style="margin-top:8px"><button id="bStart" class="primary" disabled>Start from kept proposals</button></div>
+    </div>
+  </section>
+  <section>
+    <h2>Correction</h2>
+    <div class="pad">
+      <div class="stats">
+        <div>Clicks</div><div id="sClicks">0</div>
+        <div>Lesion volume</div><div id="sVol">-</div>
+        <div>Last model step</div><div id="sSec">-</div>
+        <div class="demo">Dice vs reference</div><div id="sDice" class="demo">-</div>
+        <div>Time on case</div><div id="sTime">-</div>
+      </div>
+      <div class="hint">Turn on <kbd>A</kbd> add or <kbd>R</kbd> remove, then click in a slice. <kbd>Esc</kbd> stops clicking, <kbd>Ctrl Z</kbd> undoes.</div>
+    </div>
+  </section>
+  <section>
+    <h2>Finish</h2>
+    <div class="pad">
+      <div class="row"><button id="bAccept" class="primary" disabled>Accept and build 3D model</button></div>
+      <div class="stats" style="margin-top:8px">
+        <div>Mesh volume</div><div id="fMesh">-</div>
+        <div>Deviation from mask</div><div id="fDev">-</div>
+        <div>Closed surface</div><div id="fClosed">-</div>
+      </div>
+      <div class="hint note" id="lic"></div>
+    </div>
+  </section>
+</aside>
+
+<footer><span id="msg">ready</span><span class="grow"></span>
+  <span>Region finder: nnU-Net (CMPE 491). Corrections: nnInteractive. Research prototype, not for clinical use.</span></footer>
+
+<script type="module">
+import { Niivue, SLICE_TYPE, SHOW_RENDER } from "https://cdn.jsdelivr.net/npm/@niivue/niivue@0.69.0/+esm";
+
+const $ = (id) => document.getElementById(id);
+const S = { cases: [], info: null, cid: null, mode: null, opened: false, maskUrl: null, keep: new Set(),
+            win: [-160, 240], t0: null, down: null, busy: false };
+
+// ---------- NiiVue: slices (left) and 3D (right) ----------
+const nv = new Niivue({ backColor: [0, 0, 0, 1], crosshairColor: [0.25, 0.72, 0.65, 0.9], crosshairGap: 6,
+  multiplanarShowRender: SHOW_RENDER.NEVER, heroSliceType: SLICE_TYPE.AXIAL, isOrientCube: false, dragAndDropEnabled: false,
+  textHeight: 0.035, show3Dcrosshair: false });
+await nv.attachToCanvas($("gl2d"));
+nv.setSliceType(SLICE_TYPE.MULTIPLANAR);
+nv.setHeroImage(0.62);
+const n3 = new Niivue({ backColor: [0, 0, 0, 1], isOrientCube: true, dragAndDropEnabled: false, show3Dcrosshair: false });
+await n3.attachToCanvas($("gl3d"));
+n3.setSliceType(SLICE_TYPE.RENDER);
+
+nv.onLocationChange = (d) => {
+  if (!d || !d.mm) return;
+  const v = d.values && d.values[0] ? Math.round(d.values[0].value) : "";
+  $("hud").textContent = `x ${d.mm[0].toFixed(1)}  y ${d.mm[1].toFixed(1)}  z ${d.mm[2].toFixed(1)} mm   ${v} HU`;
+};
+
+function msg(t, err = false) { $("msg").textContent = t; $("msg").className = err ? "err" : ""; }
+function busy(on, t = "working...") { S.busy = on; $("busy").style.display = on ? "block" : "none"; $("busy").textContent = t; }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(body) });
+  if (!r.ok) {
+    const d = (await r.json().catch(() => ({}))).detail;
+    throw new Error(typeof d === "string" ? d : (d ? JSON.stringify(d) : r.statusText));
+  }
+  return r.json();
+}
+const url = (kind, name) => `/data/${encodeURIComponent(S.cid)}/${kind}/${name}`;
+
+// ---------- worklist ----------
+async function loadWorklist() {
+  S.cases = await api("/api/cases");
+  renderWorklist();
+}
+function renderWorklist() {
+  const f = $("filter").value.trim().toLowerCase();
+  $("wl").innerHTML = "";
+  for (const c of S.cases) {
+    if (f && !c.case.toLowerCase().includes(f)) continue;
+    const tr = document.createElement("tr");
+    if (c.case === S.cid) tr.className = "sel";
+    const short = c.case.replace("Adrenal_Ki67_Seg_", "ACC ");
+    const found = c.finder ? `${c.found} found` : "no finder";
+    tr.innerHTML = `<td class="id">${short}</td><td class="st">${found}</td><td class="st ${c.status}">${c.status}</td>`;
+    tr.onclick = () => openCase(c.case);
+    $("wl").appendChild(tr);
+  }
+}
+$("filter").oninput = renderWorklist;
+
+// ---------- case ----------
+async function openCase(cid) {
+  if (S.busy) return;
+  busy(true, "loading scan...");
+  try {
+    S.cid = cid; S.opened = false; S.maskUrl = null; setMode(null);
+    const info = await api(`/api/case/${encodeURIComponent(cid)}`);
+    S.info = info;
+    $("hCase").textContent = cid;
+    $("hMeta").textContent = `${info.dataset || ""} · ${info.shape.join("×")} · ${info.spacing.join(" × ")} mm`;
+    $("lic").textContent = info.license ? `Data: ${info.dataset}, ${info.license}.` : "";
+    setModel(info.model_ready);
+    const vols = [{ url: url("ct", "ct.nii.gz"), colormap: "gray", cal_min: S.win[0], cal_max: S.win[1] }];
+    if (info.candidates) vols.push({ url: url("prob", "prob.nii.gz"), colormap: "warm", cal_min: 64, cal_max: 255,
+      opacity: $("tProb").checked ? 0.45 : 0 });
+    await nv.loadVolumes(vols);
+    if (info.has_reference) await nv.addVolumeFromUrl({ url: url("reference", "reference.nii.gz"), colormap: "green",
+      cal_min: 0.5, cal_max: 1, opacity: $("tRef").checked ? 0.35 : 0 });
+    await n3.loadVolumes([]).catch(() => {});
+    const organColors = { liver: [150, 85, 70], spleen: [120, 70, 140], kidney: [170, 120, 80], adrenal: [210, 190, 90] };
+    await n3.loadMeshes(info.organs.map((f) => {
+      const key = Object.keys(organColors).find((k) => f.startsWith(k)) || "liver";
+      return { url: url("organ", f), rgba255: [...organColors[key], 255], opacity: 0.35 };
+    }));
+    renderCandidates();
+    renderWorklist();
+    const acc = info.log && info.log.accepted;
+    $("tag3d").textContent = acc ? "3D (accepted before)" : "3D";
+    showFinish(acc ? acc.mesh : null);
+    $("sClicks").textContent = "0"; $("sVol").textContent = "-"; $("sSec").textContent = "-"; $("sDice").textContent = "-";
+    msg(info.candidates ? `${info.candidates.shown.length} proposals shown (${info.candidates.all} raw components)`
+                        : "no finder output for this case");
+    const first = info.candidates && info.candidates.shown.find((c) => c.found);
+    if (first) jumpTo(first.centroid_mm);
+    $("bStart").disabled = false;
+  } catch (e) { msg(e.message, true); } finally { busy(false); }
+}
+
+function renderCandidates() {
+  const c = S.info.candidates;
+  $("cl").innerHTML = "";
+  S.keep = new Set();
+  if (!c) { $("candNote").textContent = "The finder has not run on this case."; return; }
+  for (const x of c.shown) {
+    if (x.found) S.keep.add(x.rank);
+    const tr = document.createElement("tr");
+    if (!x.found) tr.className = "low";
+    tr.innerHTML = `<td><input type="checkbox" ${x.found ? "checked" : ""}></td><td>${x.rank}</td>
+      <td title="touches: ${x.organ || "no organ mask"}">${x.region.replace("_gland", "").replaceAll("_", " ")}</td>
+      <td class="num">${x.volume_ml.toFixed(1)}</td><td class="num">${Math.round(100 * x.max_prob)}%</td>`;
+    const box = tr.querySelector("input");
+    box.onclick = (ev) => { ev.stopPropagation(); box.checked ? S.keep.add(x.rank) : S.keep.delete(x.rank); };
+    tr.onclick = () => jumpTo(x.centroid_mm);
+    $("cl").appendChild(tr);
+  }
+  $("candNote").textContent = c.shown.length
+    ? "Checked rows (score 50% or more) start the lesion mask. Click a row to go to it."
+    : "No proposal around the adrenal glands or the spleen.";
+}
+
+function jumpTo(mm) {
+  if (!mm || !nv.volumes.length) return;
+  nv.scene.crosshairPos = nv.mm2frac(mm);
+  nv.drawScene();
+  nv.createOnLocationChange && nv.createOnLocationChange();
+}
+
+// ---------- review steps ----------
+async function showMask(r) {
+  const u = url("review", r.mask);
+  if (S.maskUrl) nv.removeVolumeByUrl(S.maskUrl);
+  await nv.addVolumeFromUrl({ url: u, colormap: "red", cal_min: 0.5, cal_max: 1, opacity: $("tMask").checked ? 0.5 : 0 });
+  S.maskUrl = u;
+  await n3.loadVolumes([{ url: u, colormap: "red", cal_min: 0.5, cal_max: 1, opacity: 1 }]);
+  $("sClicks").textContent = r.clicks;
+  $("sVol").textContent = `${r.lesion_ml.toFixed(1)} mL`;
+  if (r.model_seconds !== undefined) $("sSec").textContent = `${r.model_seconds.toFixed(2)} s`;
+  $("sDice").textContent = r.dice_reference !== undefined ? r.dice_reference.toFixed(3) : "-";
+}
+
+$("bStart").onclick = async () => {
+  if (S.busy || !S.cid) return;
+  busy(true, "starting review...");
+  try {
+    const r = await api(`/api/case/${encodeURIComponent(S.cid)}/open`, { keep: [...S.keep] });
+    S.opened = true; S.t0 = Date.now();
+    await showMask(r);
+    $("bAccept").disabled = false;
+    showFinish(null); $("tag3d").textContent = "3D (current mask)";
+    msg(`review started from ${S.keep.size} proposal(s)`);
+    S.cases = await api("/api/cases"); renderWorklist();
+  } catch (e) { msg(e.message, true); } finally { busy(false); }
+};
+
+async function click(mm) {
+  if (S.busy || !S.opened) return;
+  busy(true, S.mode === "add" ? "adding..." : "removing...");
+  try {
+    const r = await api(`/api/case/${encodeURIComponent(S.cid)}/click`, { mm: [...mm].slice(0, 3), positive: S.mode === "add" });
+    await showMask(r);
+    msg(`${S.mode === "add" ? "added" : "removed"} at ${mm.slice(0, 3).map((v) => v.toFixed(0)).join(", ")} mm`);
+  } catch (e) { msg(e.message, true); } finally { busy(false); }
+}
+
+$("bUndo").onclick = async () => {
+  if (S.busy || !S.opened) return;
+  busy(true, "undo...");
+  try { await showMask(await api(`/api/case/${encodeURIComponent(S.cid)}/undo`, {})); msg("undone"); }
+  catch (e) { msg(e.message, true); } finally { busy(false); }
+};
+
+$("bAccept").onclick = async () => {
+  if (S.busy || !S.opened) return;
+  busy(true, "building 3D model...");
+  try {
+    const r = await api(`/api/case/${encodeURIComponent(S.cid)}/accept`, {});
+    showFinish(r.mesh);
+    if (r.mesh && r.mesh.exported) {
+      const meshes = n3.meshes.filter((m) => !String(m.name || "").startsWith("lesion"));
+      await n3.loadVolumes([]).catch(() => {});
+      await n3.addMeshFromUrl({ url: url("review", "lesion.stl") + `?t=${Date.now()}`, rgba255: [225, 70, 60, 255], opacity: 1 });
+      $("tag3d").textContent = "3D (accepted model)";
+    }
+    msg(`accepted: ${r.lesion_ml.toFixed(1)} mL after ${r.clicks} click(s), ${Math.round(r.seconds)} s`);
+    S.cases = await api("/api/cases"); renderWorklist();
+  } catch (e) { msg(e.message, true); } finally { busy(false); }
+};
+
+function showFinish(m) {
+  $("fMesh").textContent = m && m.exported ? `${m.mesh_ml.toFixed(1)} mL` : "-";
+  $("fDev").textContent = m && m.exported ? `${m.deviation_pct.toFixed(2)} %` : "-";
+  $("fClosed").textContent = m && m.exported ? (m.watertight ? "yes" : "no") : "-";
+}
+
+// ---------- click mode on the slices ----------
+function setMode(m) {
+  S.mode = m;
+  $("bAdd").classList.toggle("on", m === "add");
+  $("bRem").classList.toggle("on", m === "remove");
+  $("stage").className = "stage" + (m ? ` clickmode-${m}` : "");
+}
+$("bAdd").onclick = () => setMode(S.mode === "add" ? null : "add");
+$("bRem").onclick = () => setMode(S.mode === "remove" ? null : "remove");
+$("gl2d").addEventListener("pointerdown", (e) => { if (e.button === 0) S.down = [e.clientX, e.clientY]; });
+$("gl2d").addEventListener("pointerup", (e) => {
+  if (e.button !== 0 || !S.down) return;
+  const moved = Math.hypot(e.clientX - S.down[0], e.clientY - S.down[1]);
+  S.down = null;
+  if (!S.mode || moved > 4) return;
+  setTimeout(() => click(Array.from(nv.frac2mm(nv.scene.crosshairPos, 0, true))), 30);  // after NiiVue moved the crosshair
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+  if (e.key === "a" || e.key === "A") setMode(S.mode === "add" ? null : "add");
+  else if (e.key === "r" || e.key === "R") setMode(S.mode === "remove" ? null : "remove");
+  else if (e.key === "Escape") setMode(null);
+  else if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); $("bUndo").click(); }
+});
+
+// ---------- window and overlays ----------
+document.querySelectorAll("[data-win]").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("[data-win]").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+  S.win = b.dataset.win.split(",").map(Number);
+  if (!nv.volumes.length) return;
+  nv.volumes[0].cal_min = S.win[0]; nv.volumes[0].cal_max = S.win[1];
+  nv.updateGLVolume();
+});
+function vol(match) { return nv.volumes.findIndex((v) => String(v.url || "").includes(match)); }
+$("tProb").onchange = () => { const i = vol("/prob/"); if (i > 0) nv.setOpacity(i, $("tProb").checked ? 0.45 : 0); };
+$("tMask").onchange = () => { const i = vol("/review/"); if (i > 0) nv.setOpacity(i, $("tMask").checked ? 0.5 : 0); };
+$("tRef").onchange = () => { const i = vol("/reference/"); if (i > 0) nv.setOpacity(i, $("tRef").checked ? 0.35 : 0); };
+
+function setModel(ready) {
+  $("hModel").textContent = ready ? "nnInteractive ready" : "clicks off (no model)";
+  $("hModel").className = "pill " + (ready ? "ok" : "bad");
+  ["bAdd", "bRem", "bUndo"].forEach((id) => $(id).disabled = !ready);
+}
+setInterval(() => { if (S.t0) $("sTime").textContent = `${Math.round((Date.now() - S.t0) / 1000)} s`; }, 1000);
+
+await loadWorklist();
+const first = S.cases.find((c) => c.finder) || S.cases[0];
+if (first) openCase(first.case);
+</script>
+</body>
+</html>

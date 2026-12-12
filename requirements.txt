@@ -13,5 +13,9 @@ torch==2.15.0
 SimpleITK==2.5.8
 pydicom==3.0.2
 highdicom==0.29.0
+# clinician review page (src/review_server.py)
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
 # tests
 pytest==9.2.0
