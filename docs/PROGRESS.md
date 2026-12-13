@@ -33,7 +33,13 @@
     reference, no click), one add click (0.940, 2.6 s), accept: mesh 194.3 mL,
     -0.02% from the mask, closed;
   - `new_case.py` on the CT of Adrenal_Ki67_Seg_002 as an unlabeled scan:
-    organs 35 s, finder 35 s; main proposal 126.0 mL (125.6 mL on the server).
+    organs 35 s, finder 35 s; main proposal 126.0 mL (125.6 mL on the server);
+  - all 52 Adrenal-ACC cases on the laptop (median 22 s per case, no
+    mirroring): main lesion found in 48 of 52 (score >= 0.5, IoU >= 0.1),
+    mean Dice 0.867 where found. The server test found 46 with Dice 0.83; the
+    laptop run takes its organ box from the full TotalSegmentator masks of the
+    case folder instead of the fast model, so the crops differ; the server
+    numbers stay the reported test.
 - Notes for next time:
   - the finder also marks lesions of other organs (it was trained on them), so
     the page lists only proposals in the adrenal or spleen region (at least
