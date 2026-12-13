@@ -11,6 +11,42 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-13 - Clinician review page and the finder on the laptop
+
+- Issue: #12
+- What changed:
+  - `src/finder.py`: the trained finder on one CT on the laptop (MPS), or from
+    a probability map of the server (`hpc/test_finder.py --save-prob`); writes
+    the round-0 mask, the probability map and the ranked candidates;
+  - `src/review_server.py`, `viewer/review.html`: worklist, slices with window
+    presets, finder proposals, add and remove clicks with nnInteractive, undo,
+    3D view, accept with the lesion mesh; every action logged with its time;
+  - `src/new_case.py`: a scan without labels goes the whole way (organ masks,
+    organ meshes, finder) into the worklist.
+- Verification:
+  - `tests/test_finder_orientation.py`: orientation round trip and the scope on the RAS
+    grid; 20 tests pass;
+  - Adrenal_Ki67_Seg_001 on the laptop: the finder took 43 s without
+    mirroring and found the main lesion (190 mL, score 0.9998; 199 mL on the
+    server with mirroring);
+  - on the page: start from the kept proposals (Dice 0.906 against the
+    reference, no click), one add click (0.940, 2.6 s), accept: mesh 194.3 mL,
+    -0.02% from the mask, closed;
+  - `new_case.py` on the CT of Adrenal_Ki67_Seg_002 as an unlabeled scan:
+    organs 35 s, finder 35 s; main proposal 126.0 mL (125.6 mL on the server);
+  - all 52 Adrenal-ACC cases on the laptop (median 22 s per case, no
+    mirroring): main lesion found in 48 of 52 (score >= 0.5, IoU >= 0.1),
+    mean Dice 0.867 where found. The server test found 46 with Dice 0.83; the
+    laptop run takes its organ box from the full TotalSegmentator masks of the
+    case folder instead of the fast model, so the crops differ; the server
+    numbers stay the reported test.
+- Notes for next time:
+  - the finder also marks lesions of other organs (it was trained on them), so
+    the page lists only proposals in the adrenal or spleen region (at least
+    0.1 mL) and checks those with a score of 50% and at least 0.5 mL;
+  - FastAPI request models must be at module level when the module uses
+    `from __future__ import annotations`, or the body is read as a query.
+
 ## 2026-12-01 - Region finder trained and tested on the GPU server
 
 - Issue: #1, #2, #3, #7, #9
