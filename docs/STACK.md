@@ -13,9 +13,9 @@
   (versions in `requirements.txt`)
 - promptable model: nnInteractive 2.7.0 with the v1.0 weights (PyTorch 2.15 on
   Apple MPS; operations missing on MPS fall back to the CPU)
-- organ segmentation: TotalSegmentator 2.18.0 (nnU-Net, PyTorch), installed in
-  its own environment and called from the command line
-- viewer: one static HTML page with three.js 0.160
+- organ segmentation: TotalSegmentator 2.18.0 (nnU-Net, PyTorch), called from the command line
+- review page: FastAPI server on the laptop and one HTML page with NiiVue 0.69.0 (kept in `viewer/vendor/`)
+- 3D viewer of a batch run: one static HTML page with three.js 0.160
 - datastore: none; files in a folder per case
 - hosting: none; everything runs locally
 
@@ -23,11 +23,9 @@ Ready automatic lesion models: the `liver_lesions`, `lung_nodules` and
 `kidney_cysts` tasks of TotalSegmentator, whose weights download on first use
 (about 230 MB and 765 MB for the first two).
 
-Planned: the region finder with nnU-Net v2 (Apache-2.0), trained on a GPU
-server; LesionLocator and ULS+ as further promptable models for the correction
-step. The nnInteractive code is Apache-2.0 and its weights CC BY-NC-SA 4.0. The LesionLocator code is GPL-3.0 and its weights CC BY-NC-SA
-4.0; the ULS+ weights are marked non-commercial on Hugging Face. Training data
-licenses are listed in [research/02-data-inventory.md](research/02-data-inventory.md).
+Region finder: nnU-Net v2 (Apache-2.0), residual encoder M, trained on the department's GPU server (`hpc/`). The
+nnInteractive code is Apache-2.0 and its weights CC BY-NC-SA 4.0. Training data licenses are listed in
+[research/02-data-inventory.md](research/02-data-inventory.md).
 
 ## External providers
 
