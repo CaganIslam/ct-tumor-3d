@@ -126,7 +126,7 @@ click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned 
 
 - **SC-1 Region finder.** Trained on public data and tested organ by organ on held-out CancerVerse patients, on
   Adrenal-ACC-Ki67-Seg and on Merlin Plus. *Met.* Merlin Plus became an external test; the variant trained with some of its
-  scans (model C) was not better. The comparison with the nnU-Net released with Merlin Plus was not done.
+  scans (model C) does not count, see PROGRESS (2026-12-22). The comparison with the nnU-Net released with Merlin Plus was not done.
 - **SC-2 End-to-end pipeline.** Finder, simulated corrections, stored results and a 3D model for at least 10 cases. *Met*
   on 52 Adrenal-ACC-Ki67-Seg cases.
 - **SC-3 Fidelity.** Every exported lesion mesh within 5% of its mask volume, reported with the model. *Met:* at most
