@@ -7,7 +7,7 @@ Usage:
 The probability map is the foreground probability of the finder: an nnU-Net
 .npz (key "probabilities", channel 1 is the region class) or a NIfTI file.
 nnU-Net stores arrays in (z, y, x) order; the map is transposed when its shape
-is the reverse of the reference image. Voxels above --threshold are grouped
+is the reverse of the reference image. Voxels at or above --threshold are grouped
 into connected components (26-neighborhood); each candidate gets its highest
 and mean probability, volume, centroid in mm and, if organ masks are given,
 the organ it overlaps most. Candidates are sorted by highest probability.

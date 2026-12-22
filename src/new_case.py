@@ -1,7 +1,7 @@
 """Bring a new CT to the review page: organ masks, organ meshes and the region finder, no expert mask.
 
 Usage:
-    python src/new_case.py <ct.nii.gz> [--model-dir <finder results folder>] [--totalseg <TotalSegmentator>]
+    python src/new_case.py <ct.nii.gz> [--model-dir <trained finder>] [--totalseg <TotalSegmentator>]
         [--case NAME] [--cases out/new] [--finder out/finder_A] [--device auto] [--organ-device auto]
 
 Without --model-dir the finder does not run: the case opens without suggestions and the lesion is added with clicks.

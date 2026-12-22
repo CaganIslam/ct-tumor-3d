@@ -12,7 +12,7 @@ Usage:
 
 Every structure is written as a binary STL file; all structures together are
 written to all.glb, which the viewer loads. Lesions (names containing tumor,
-lesion or cyst) are opaque; organs get the alpha given by --organ-alpha so that
+lesion, cyst, nodule or region) are opaque; organs get the alpha given by --organ-alpha so that
 the viewer draws them semi-transparent.
 
 Steps: crop to the mask with a margin (empty voxels are added where the

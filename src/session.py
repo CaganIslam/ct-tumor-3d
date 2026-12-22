@@ -55,6 +55,7 @@ def run_session(model, target: np.ndarray, affine: np.ndarray, voxel_ml: float, 
     os.makedirs(out_dir, exist_ok=True)
     rounds = []
     plist = None
+    limit = max_rounds
     if proposal is not None:
         kept, decisions = review_proposal(proposal, target)
         d = pr.dice(kept, target)
@@ -96,7 +97,7 @@ def run_session(model, target: np.ndarray, affine: np.ndarray, voxel_ml: float, 
         "simulated_clinician": {"first_prompt": "centre of the largest lesion",
                                 "finder_review": "keeps candidates with IoU >= 0.1 to an expert lesion",
                                 "next_prompts": "most interior point of the largest error region",
-                                "approves_at_dice": approve_dice, "max_rounds": max_rounds,
+                                "approves_at_dice": approve_dice, "max_rounds": limit,
                                 "truth": "expert mask of the dataset"},
         "rounds": rounds,
         "approved": {"round": kept["round"], "mask": kept["mask"], "dice": kept["dice"],

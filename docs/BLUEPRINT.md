@@ -71,7 +71,8 @@ Training the region finder: public datasets are merged into one lesion class.
 Each dataset labels every lesion only in some organs (its scope), so voxels
 outside the scope get nnU-Net's ignore label and do not enter the loss. The
 scope comes from TotalSegmentator organ masks, dilated by a margin. See
-[ARCHITECTURE.md](ARCHITECTURE.md) and research 1.
+[ARCHITECTURE.md](ARCHITECTURE.md) and
+[research/01-methods-and-models.md](research/01-methods-and-models.md).
 
 ## Requirements
 
@@ -107,8 +108,8 @@ Non-functional.
 - **NFR-2 Local data.** CT volumes are processed on the machine of the user or
   on the university server and are not sent to third parties.
 - **NFR-3 Responsiveness.** A mask update returns within 5 seconds on the GPU
-  server for a crop around the organ. This limit is a target and will be
-  checked in the first runs.
+  server for a crop around the organ. It was measured on the laptop instead,
+  see the status below.
 - **NFR-4 Fidelity.** The volume of an exported tumor mesh differs from the
   mask volume by at most 5%.
 - **NFR-5 Reproducibility.** Every reported number can be reproduced from the
@@ -117,8 +118,9 @@ Non-functional.
 - **NFR-6 Replaceable models.** Promptable models are accessed through one
   interface, so a model can be added or removed without changing the rest.
 
-Status at the end of CMPE 491 (22 December 2026): FR-1 to FR-10 are built. FR-4 and FR-5 work in batch mode with
-simulated clicks and on the review page with a doctor's clicks; boxes are not built, the page takes clicks only. The page
+Status at the end of CMPE 491 (22 December 2026): FR-1 to FR-10 are built, except the box of FR-4: the system takes clicks only.
+FR-4 and FR-5 work in batch mode with simulated clicks and on the review page with a doctor's clicks. The page exports STL
+and NIfTI, the batch run also GLB (FR-9). The page
 hides the score and orders the suggestions by it (FR-3). NFR-4 holds for every lesion mesh, and NFR-3 for the median
 click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned for the follow-up course in spring 2027.
 
@@ -126,12 +128,12 @@ click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned 
 
 - **SC-1 Region finder.** Trained on public data and tested organ by organ on held-out CancerVerse patients, on
   Adrenal-ACC-Ki67-Seg and on Merlin Plus. *Met.* Merlin Plus became an external test; the variant trained with some of its
-  scans (model C) does not count, see PROGRESS (2026-12-22). The comparison with the nnU-Net released with Merlin Plus was not done.
+  scans (model C) does not count, see [PROGRESS.md](PROGRESS.md). The comparison with the nnU-Net released with Merlin Plus was not done.
 - **SC-2 End-to-end pipeline.** Finder, simulated corrections, stored results and a 3D model for at least 10 cases. *Met*
   on 52 Adrenal-ACC-Ki67-Seg cases.
 - **SC-3 Fidelity.** Every exported lesion mesh within 5% of its mask volume, reported with the model. *Met:* at most
   0.51% on 52 lesions.
-- **SC-4 Deliverables.** This repository with instructions, the final report, the poster and the video.
+- **SC-4 Deliverables.** This repository with instructions, the final report, the poster and the [video](https://youtu.be/6cxx_wi7lcg). *Met.*
 
 ## Out of scope
 
@@ -139,10 +141,9 @@ click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned 
 - Tracking a lesion across several scans.
 - The comparison of the promptable models and the study of correction rounds.
   They belong to a separate course project (CMPE 537). Its prompt simulator and
-  evaluation code will be reused here.
-- In the follow-up course (spring 2027), not before: the "no region" decision,
-  the patient sharing page, the target organs (gallbladder, uterus, spleen,
-  esophagus, bladder) and a study with doctors.
+  evaluation code are reused here.
+- In the follow-up course (spring 2027), not before: a study with doctors, the
+  "no region" decision, the patient sharing page and more organs.
 
 ## Stack
 
@@ -150,53 +151,39 @@ click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned 
 - region finder: nnU-Net v2 (residual encoder presets), trained on a GPU server
 - mesh: scikit-image (marching cubes), trimesh, fast-simplification
 - viewer: one static web page with three.js 0.160
-- compute: a laptop for the prototype; the promptable models need a GPU server
+- compute: a laptop for the whole system; a GPU server for training the finder and for the large tests
 
 See [STACK.md](STACK.md).
 
 ## Milestone roadmap
 
-| Milestone | Goal | Gate / deadline |
+| Milestone | Goal | State |
 |---|---|---|
-| Milestone 1 | First region finder trained (scope rule, ResEnc M, one fold) and evaluated next to the ready models (SC-1; FR-3) | - |
-| MVP | Finder, correction step with simulated prompts, 3D model with fidelity check, end to end on at least 10 cases (SC-2, SC-3; FR-1, FR-4 to FR-10, NFR-4, NFR-6) | - |
-| Integration, QA & Demo | Final deliverables: installation and run instructions, final report, poster, video (SC-4) | 21 December 2026 |
-| Tech Debt & Fixes | Cleanup after the gate | - |
+| Milestone 1 | First region finder trained (scope rule, ResEnc M, one fold) and evaluated (SC-1; FR-3) | done; the comparison with the ready models was left out |
+| MVP | Finder, correction step with simulated prompts, 3D model with fidelity check, end to end on at least 10 cases (SC-2, SC-3; FR-1, FR-4 to FR-10, NFR-4, NFR-6) | done, 52 cases |
+| Integration, QA & Demo | Final deliverables: installation and run instructions, final report, poster, video (SC-4) | done, 22 December 2026 |
+| Tech Debt & Fixes | Cleanup | open |
 
-## Open decisions
+## Decisions that were open at the start
 
-> Decisions intentionally left open. Issue-local ones live as `## Options` in their
-> issue and are picked at propose time; cross-cutting ones (shared contracts,
-> patterns, dependencies) are decided here or in an ADR before dependent issues start.
+- Promptable model for the correction step: nnInteractive. It also runs on Apple silicon, and it sits behind the interface
+  of [ADR 2](adr/0002-simulated-clinician-and-model-interface.md), so it can be replaced.
+- Scope margin around the organ masks: fixed, 10 mm.
+- Hit rule for detection: 3D IoU of at least 0.1.
+- Smoothing: the width is a tenth of the equivalent diameter of the lesion (0.5 to 2.5 mm), and the level of the surface is
+  chosen so that the mesh keeps the volume of the mask.
+- 3D scene: organs semi-transparent, lesions solid.
 
-- first promptable model for the correction step - options: nnInteractive (the
-  reference model, needs an NVIDIA GPU) / LesionLocator (runs on Apple silicon,
-  14 GB checkpoint) / ULS+ (one click) - cross-cutting: follows the model
-  comparison of the separate course project; if that is late, nnInteractive
-- scope margin around the organ masks - options: fixed margin in mm / margin
-  scaled with the organ size - cross-cutting: decide before the first training
-- hit rule for detection - options: any overlap / 3D IoU of at least 0.1 /
-  center inside the lesion - cross-cutting: decide before the first evaluation
-- smoothing that depends on the lesion size - options: width scaled with the
-  equivalent diameter / a small fixed width for lesions / a volume correction
-  after smoothing - local: propose-time
-- scene assembly for the viewer (which organs, transparency) - local: propose-time
+## Open questions for the follow-up course
 
-## Open questions
+- How many clicks and how much time do real doctors need? All clicks so far are simulated.
+- Which score threshold says "no region" safely? It has to be chosen on scans without lesions.
+- Were the Merlin Plus training labels of model C flipped? The orientation of the files still has to be checked, see
+  [PROGRESS.md](PROGRESS.md), 2026-12-22, "Model C does not count".
 
-- The account on the GPU server is not available yet.
-- The DeepLesion test needs the DeepLesion images from the NIH; their size has
-  not been checked.
-- The CT volumes of the target organs require a data use agreement.
+## Risks and what happened
 
-## Risks
-
-- GPU access is delayed: train the default nnU-Net configuration with fewer
-  epochs on Google Colab, or report the ready models only and move the training
-  to the start of the follow-up course.
-- Lesion types left unlabeled inside a dataset's own scope stay as wrong
-  negatives: add pseudo-labels from ready models in a second round.
-- The data are large: start with about 100 GB plus KiTS23, downloaded directly
-  to the server.
-- A promptable model cannot be installed or run: models sit behind one adapter
-  interface and are replaceable.
+- GPU access: the department's GPU server was available from the end of November; one training took 20 hours.
+- Lesion types left unlabeled inside a dataset's own scope still count as background. This is not solved.
+- Large data: scans were downloaded one at a time, cropped and deleted, so the 80 GB quota was enough.
+- Small lesions: under 5 mL the finder misses more than half. This is the main weakness.

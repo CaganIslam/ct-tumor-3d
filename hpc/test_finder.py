@@ -3,7 +3,7 @@
 For each case: fetch the CT (CancerVerse from Hugging Face into a temporary folder; Adrenal-ACC from the
 uploaded copy), turn it to RAS as in training (preprocess_finder.py), run TotalSegmentator (fast) for the
 adrenal and spleen masks that define where false positives are counted, run the nnU-Net finder on the whole
-region around the adrenal and spleen masks (their box plus --context-mm, the same kind of organ crop the
+region around the adrenal and spleen masks (the box of the dilated masks plus --context-mm, the same kind of organ crop the
 finder was trained on; the whole scan when TotalSegmentator finds neither organ), and write one JSON with:
 - every candidate (connected component of the foreground probability >= --cand-threshold): highest and
   mean probability, volume, centroid, share of its voxels inside the adrenal scope / spleen scope (organ

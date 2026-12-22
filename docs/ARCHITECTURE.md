@@ -58,19 +58,19 @@ The scripts are flat; there is no package to install.
   | CT volume | NIfTI | intensities in Hounsfield units with the voxel spacing |
   | Organ masks | NIfTI | one mask per structure from the organ segmentation |
   | Prompt | JSON record | type (point, box, scribble), coordinates, positive or negative, round number, source (clinician or simulator) |
-  | Tumor mask | NIfTI | mask after each round; the last one is marked as approved |
+  | Tumor mask | NIfTI | mask after each round; the approved one is marked |
   | Surface model | STL, GLB | mesh of organ and tumor with its statistics (triangles, volume, deviation from the mask) |
   | Evaluation record | JSON, CSV | Dice, number of prompts and time for every round |
 
 - **Model access:** an adapter has `set_volume(volume)`, `set_initial_mask(mask)`
   and `segment(prompts)`, where `prompts` is the full list of the case so far;
-  it returns the mask after the last prompt. An adapter may keep state between calls and starts over when
-  the list is not a continuation. Arrays are in the voxel order of the NIfTI
+  it returns the mask after the last prompt. An adapter may keep state between calls, but must start over
+  when the list is not a continuation. Arrays are in the voxel order of the NIfTI
   file. Nothing else in the system knows which model runs (ADR 2).
 - **Simulated clinician:** first click at the centre of the largest lesion, then
   a click at the most interior point of the largest error region; accepts at
   Dice 0.90, at most five rounds; keeps the best round when none is accepted
-  (ADR 2).
+  (ADR 2). The click test of the review page (`review_loop.py`) accepts at 0.85.
 - **Region finder in the loop:** `run_pipeline.py --finder-dir` takes one binary
   candidate mask per case on the CT grid. The candidates are round 0: kept when
   they hit an expert lesion (IoU of at least 0.1), rejected otherwise; the kept

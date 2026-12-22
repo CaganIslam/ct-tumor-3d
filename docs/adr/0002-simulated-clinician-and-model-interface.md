@@ -40,3 +40,7 @@ The acceptance threshold and the round limit change the numbers and are stored
 in every manifest. Round 0 is tested with a toy model only: no region finder is
 trained yet, so no batch run has used it. Clicks by hand on a few cases will
 check the simulator.
+
+Update, 22 December 2026: the finder is trained, and the loop has run from its
+suggestions on 52 patients with `review_loop.py`, which accepts at Dice 0.85 by
+default. The numbers are in [PROGRESS.md](../PROGRESS.md).

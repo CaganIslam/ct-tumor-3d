@@ -16,7 +16,7 @@ are missing. Copy this folder to `~/ct3d/jobs` on the server and submit from the
 | 3 | `prep.sh`, `prep_cpu.sh` | `prep_finder_data.py` | per case: download, organ scope (organ masks dilated 10 mm), labels (0 background, 1 lesion, 2 ignore outside the scope), crop to the scope box; the raw scan is deleted after cropping |
 | 4 | `preprocess.sh` | `preprocess_finder.py` | RAS orientation, nnU-Net dataset `Dataset501_RegionFinder`, residual encoder M plans, preprocessing case by case (each crop is deleted once its preprocessed copy is written) |
 | 5 | `train.sh` | | `nnUNetv2_train 501 3d_fullres 0 -p nnUNetResEncUNetMPlans`, 1000 epochs, resumes with `--c` in 24 h jobs |
-| 6 | `test.sh` | `test_finder.py`, `eval_finder.py` | test scans one at a time: TotalSegmentator scope, organ box plus 40 mm, finder, candidates (probability >= 0.25) with their overlap to every reference lesion; FROC afterwards |
+| 6 | `test.sh` | `test_finder.py`, `eval_finder.py` | test scans one at a time: TotalSegmentator scope (organ masks dilated 10 mm), its box plus 40 mm, finder, candidates (probability >= 0.25) with their overlap to every reference lesion; FROC afterwards |
 | 7 | `loop.sh` | `loop_finder.py`, `eval_loop.py` | zero-click loop: the finder's mask is round 0, a simulated clinician corrects with clicks (nnInteractive); compared with starting from a click |
 
 Variants: `*_b.sh` build and train model B (`Dataset502_TargetOrgans`, adrenal and spleen cases

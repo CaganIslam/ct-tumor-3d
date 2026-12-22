@@ -8,6 +8,8 @@ the tumor among the organs, with its longest diameter and volume.
 
 ![The review page: one CT slice with the suggested outline, the 3D model, the size and the Confirm button](docs/images/review-page.jpg)
 
+**[Watch the video (4 minutes)](https://youtu.be/6cxx_wi7lcg)**
+
 This is my senior project (CMPE 491) at the Department of Computer Engineering, Boğaziçi University, fall 2026.
 Advisor: Prof. Lale Akarun.
 
