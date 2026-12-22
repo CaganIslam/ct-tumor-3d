@@ -230,6 +230,8 @@ const zNow = () => nv.frac2mm(nv.scene.crosshairPos, 0, true)[2];
 const zFrac = (z) => { const m = nv.frac2mm(nv.scene.crosshairPos, 0, true); return nv.mm2frac([m[0], m[1], z], 0, true)[2]; };
 function marks() {
   const c = $("marks"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  // NiiVue's own scale: it can lag behind the screen's after a browser zoom or a move to another monitor
+  const nvs = nv.canvas.width / nv.canvas.clientWidth || dpr;
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -241,7 +243,7 @@ function marks() {
   const o = nv.frac2canvasPos([cx, cy, f]), ex = nv.frac2canvasPos([cx + sx, cy, f]), ey = nv.frac2canvasPos([cx, cy + sy, f]);
   if (!o || !ex || !ey) return;
   const to = (a, b) => { const i = (a - cx) / sx, j = (b - cy) / sy;
-    return [(o[0] + i * (ex[0] - o[0]) + j * (ey[0] - o[0])) / dpr, (o[1] + i * (ex[1] - o[1]) + j * (ey[1] - o[1])) / dpr]; };
+    return [(o[0] + i * (ex[0] - o[0]) + j * (ey[0] - o[0])) / nvs, (o[1] + i * (ex[1] - o[1]) + j * (ey[1] - o[1])) / nvs]; };
   const at = (mm) => { const q = nv.mm2frac(mm, 0, true); return to(q[0], q[1]); };
   const here = (mm) => Math.abs(mm[2] - z) <= thick * 0.51;
   // slice position; the tumor's slices in magenta
@@ -284,6 +286,11 @@ function marks() {
   }
 }
 new ResizeObserver(() => marks()).observe($("stage"));
+(function rescale() {  // another monitor or a browser zoom: let NiiVue draw at the new scale
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+    window.dispatchEvent(new Event("resize")); nv.drawScene(); n3.drawScene(); marks(); rescale();
+  }, { once: true });
+})();
 
 function goTo(mm) { nv.scene.crosshairPos = nv.mm2frac(mm, 0, true); nv.drawScene(); }
 function moveSlices(n) {
