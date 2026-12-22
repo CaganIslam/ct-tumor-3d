@@ -11,6 +11,75 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-22 - The review page redone for a doctor
+
+- Issue: #12
+- What changed:
+  - `viewer/review.html` rewritten: one large axial slice, the outline and the
+    longest diameter drawn on it, and one panel with the 3D model, the
+    suggestions, the two measurements and `Confirm`. Scores, model names, window
+    presets and the worklist column are gone; the patient list is a menu;
+  - the slices follow the radiological convention (patient's right on the left);
+    the old page had them the other way round;
+  - `src/review_server.py`: the side of each suggestion (right or left of the
+    scan's middle), the slices the mask covers, the volume of each suggestion, a
+    3D preview after every change, and `resume`: editing a confirmed case goes on
+    from its mask (before, it started again from the suggestion and the
+    corrections were lost).
+- Verification:
+  - 31 tests pass, with new ones for the side, the slice range, the preview and
+    `resume`;
+  - in headless Chrome with the click model: add, undo, confirm, edit, next
+    patient and reopen on 001, 015, 045 and 050; through the API, one remove
+    click raised the Dice of 007 from 0.79 to 0.83 and of 021 from 0.79 to 0.89; the clinician session at
+    1280 x 720 with its form;
+  - over the 52 Adrenal-ACC cases the side from the scan's middle, from the
+    kidneys and from the adrenal glands is the same.
+- Correction of the zero-click result of 2026-12-01:
+  - `hpc/loop_finder.py` scored only the part of a tumor inside the crop around
+    the organ masks. 18 of the 52 Adrenal-ACC tumors reach out of it by more
+    than 1%, 7 by more than half, and 042 lies fully outside (hence "51
+    tumours"). On CancerVerse 5 of 158 tumors are cut;
+  - `src/review_loop.py` repeats it on the whole scan, on the whole tumor, with
+    the suggestions the page ticks: 36 of 52 reach Dice 0.85 without a
+    correction click (30 as the page opens, 6 after a wrong suggestion is
+    unticked), 0.65 clicks on average against 1.52 from an empty scan, 49 of 52
+    within five clicks in both arms. Use these numbers, not 38 of 51, 0.98 and
+    1.80;
+  - CancerVerse without the 5 cut tumors: 15 of 153 without a click, 53 after
+    five, 4.56 clicks on average against 4.79.
+- Notes for next time:
+  - a remove click on the exact spot of an earlier add click changes nothing in
+    nnInteractive; the page says so and asks for another spot;
+  - the 158 CancerVerse tumors of the loop come from the 111 test patients only,
+    none of them in the training list.
+
+## 2026-12-21 - Ready for a clinician session
+
+- Issue: #12
+- What changed:
+  - `--doctor` on the review server (`scripts/review.sh --doctor`): five cases
+    in a fixed order (`viewer/doctor_worklist.txt`), the expert mask, its mesh
+    and every Dice stay on the server (still in the logs), a feedback form
+    saved to `<review>/feedback/`; `src/review_summary.py` sums up a session;
+  - longest axial diameter of the lesion (`src/measure.py`, RECIST long axis,
+    edge to edge) next to the volume, with a jump to the measured slice;
+  - 3D: organs dimmer, the lesion bright, an organ toggle and an enlarged view;
+    an accepted lesion mesh shows again when the case is reopened;
+  - NiiVue 0.69.0 and its modules in `viewer/vendor/` (2.4 MB, licenses
+    included), served by the review server: the page works offline;
+  - `docs/CLINICIAN-SESSION.md`: checklist, the five cases and why, questions.
+- Verification: 26 tests pass; in Chrome (without the click model, the Mac GPU
+  was busy) the session page loaded NiiVue only from the laptop, hid the
+  reference (404 for its mask and mesh, no Dice in any response), measured
+  80.8 mm for ACC 041, built the bright lesion mesh and saved the form.
+- Notes for next time:
+  - the cases were picked from the finder output and the server's loop results
+    (finder Dice 0.94, 0.89, 0.35 with a wrong proposal, a miss, 0.95);
+  - with the click model on MPS (ACC 002 through the API): open, add click
+    (1.5 s), undo and accept worked in the session mode, the long axis followed
+    the mask (86.0 mm, then 75.3 mm) and no response carried a Dice.
+
 ## 2026-12-13 - Clinician review page and the finder on the laptop
 
 - Issue: #12
