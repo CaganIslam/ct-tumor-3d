@@ -114,6 +114,14 @@ def local(x, tmp, stem):
     return dst
 
 
+def mask_like(path, img):
+    """A binary mask file in the voxel order of the image: axes are swapped and flipped when the two files
+    store the body in different directions."""
+    m = nib.load(str(path))
+    turn = nib.orientations.ornt_transform(nib.io_orientation(m.affine), nib.io_orientation(img.affine))
+    return nib.orientations.apply_orientation(np.asanyarray(m.dataobj), turn) > 0
+
+
 def dilate_mm(mask, spacing, margin_mm):
     if margin_mm <= 0 or not mask.any():
         return mask
@@ -160,7 +168,7 @@ def prepare(name, cid, srcs, out, margin, tmp_root):
             lesion = np.zeros(img.shape[:3], dtype=bool)
             for p in srcs["label"]:
                 if p.exists():
-                    m = np.asanyarray(nib.load(str(p)).dataobj) > 0
+                    m = mask_like(p, img)
                     if m.shape == lesion.shape:
                         lesion |= m
             gt = None
@@ -173,7 +181,7 @@ def prepare(name, cid, srcs, out, margin, tmp_root):
             scope = np.zeros(img.shape[:3], dtype=bool)
             for p in srcs["scope"]:
                 if p.exists():
-                    m = np.asanyarray(nib.load(str(p)).dataobj) > 0
+                    m = mask_like(p, img)
                     if m.shape == scope.shape:
                         scope |= m
             source = "merlinplus_organ_masks"

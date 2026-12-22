@@ -11,6 +11,18 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-22 - Model C does not count
+
+- What changed: `hpc/prep_finder_data.py` now turns every mask to the voxel order of its scan (`mask_like`, with a test).
+- Why: on the Merlin Plus crops of its own validation set, model C reaches a mean Dice of 0.05, and 32 of 53 are zero. In
+  28 of them it marks something that does not touch the label at all. Model A, which never saw Merlin scans, finds half of
+  the Merlin test tumors. The training labels were read without comparing their orientation with the scan; the test script
+  turns both to RAS. So the Merlin training labels were most likely flipped. Not confirmed yet: the crops are deleted, the
+  masks are on the GPU server.
+- Models A and B are not affected: they saw no Merlin data, their validation Dice on CancerVerse is 0.62 and 0.66, and
+  the tests turn scan and mask to the same orientation.
+- Next: check the orientation of the Merlin Plus files on the server, then train C again.
+
 ## 2026-12-22 - The repository runs from a fresh clone
 
 - Issue: #9
@@ -149,7 +161,7 @@
   - CancerVerse test: adrenal 46 (A) vs 47 (B) of 83; spleen 19 vs 13 of 28,
     false positives per scan in the spleen scope 0.78 vs 0.26;
   - Merlin Plus test (129 scans): adrenal 39 (A) vs 38 (B) of 78; spleen 30
-    vs 16 of 51 (p = 0.0005); model C was not better than A;
+    vs 16 of 51 (p = 0.0005); model C is not a valid comparison (see 2026-12-22);
   - zero-click loop on Adrenal-ACC (51 tumours, nnInteractive, up to five
     clicks): 38 reach Dice 0.85 without a click; 0.98 clicks per tumour on
     average against 1.80 when the loop starts from a click;

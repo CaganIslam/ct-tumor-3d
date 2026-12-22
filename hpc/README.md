@@ -21,7 +21,8 @@ are missing. Copy this folder to `~/ct3d/jobs` on the server and submit from the
 
 Variants: `*_b.sh` build and train model B (`Dataset502_TargetOrgans`, adrenal and spleen cases
 only, same split); `scan_merlinplus.sh`, `prep_cpu_m.sh`, `make_c.sh` (`make_dataset_c.py`) build
-model C (`Dataset503`, model A's data plus Merlin Plus training crops); `test_c.sh`, `test_d.sh`,
+model C (`Dataset503`, model A's data plus Merlin Plus training crops; its labels were most likely flipped, so it
+does not count, see `docs/PROGRESS.md`); `test_c.sh`, `test_d.sh`,
 `loop_c.sh` are the same jobs in another named container, so two of them can run at once.
 
 ## Data rules
