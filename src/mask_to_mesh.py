@@ -15,8 +15,10 @@ written to all.glb, which the viewer loads. Lesions (names containing tumor,
 lesion or cyst) are opaque; organs get the alpha given by --organ-alpha so that
 the viewer draws them semi-transparent.
 
-Steps: crop to the mask, resample to 1 mm isotropic voxels, Gaussian smoothing,
-marching cubes, Taubin smoothing, decimation to at most 60,000 triangles.
+Steps: crop to the mask with a margin (empty voxels are added where the
+structure reaches the edge of the scan, so the surface is always closed),
+resample to 1 mm isotropic voxels, Gaussian smoothing, marching cubes, Taubin
+smoothing, decimation to at most 60,000 triangles.
 
 Two choices keep the volume of the surface close to the volume of the mask:
   - the iso-level of marching cubes is chosen by bisection so that the
@@ -101,22 +103,29 @@ def mask_to_mesh(mask, spacing, name, out_dir, sigma="auto", match_volume=True, 
         sigma_mm = float(sigma)
     margin = int(np.ceil(3 * sigma_mm / min(spacing))) + 3
     idx = np.argwhere(mask)
-    lo = np.maximum(idx.min(0) - margin, 0)
-    hi = np.minimum(idx.max(0) + margin + 1, mask.shape)
-    sub = mask[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]].astype(np.float32)
+    lo = idx.min(0) - margin
+    hi = idx.max(0) + margin + 1
+    clo, chi = np.maximum(lo, 0), np.minimum(hi, mask.shape)
+    sub = mask[clo[0]:chi[0], clo[1]:chi[1], clo[2]:chi[2]].astype(np.float32)
+    # Where the structure reaches the edge of the scan, pad with empty voxels: the surface is
+    # then closed there (a flat cap). An open surface has no defined volume.
+    sub = np.pad(sub, [(int(c - l), int(h - c2)) for l, c, c2, h in zip(lo, clo, chi, hi)])
     iso = nd_zoom(sub, tuple(float(s) / TARGET_SPACING_MM for s in spacing), order=1)
     field = gaussian_filter(iso, sigma=sigma_mm / TARGET_SPACING_MM) if sigma_mm > 0 else iso
     level = level_for_volume(field, mask_mm3) if match_volume else 0.5
     verts, faces = surface(field, level)
     verts = verts + np.array(lo) * np.array(spacing)
-    mesh = trimesh.Trimesh(vertices=verts, faces=faces)
+    # process=False: trimesh would merge the near-duplicate vertices that marching cubes can
+    # produce, which leaves degenerate faces; Taubin smoothing then throws those vertices far
+    # out (spikes of more than 100 mm) and the mesh is no longer closed.
+    mesh = trimesh.Trimesh(vertices=verts, faces=faces, process=False)
     trimesh.smoothing.filter_taubin(mesh, lamb=TAUBIN_LAMBDA, nu=TAUBIN_NU, iterations=TAUBIN_ITERATIONS)
     if len(mesh.faces) > MAX_TRIANGLES:
         import fast_simplification
         v, f = fast_simplification.simplify(
             mesh.vertices.astype("float32"), mesh.faces.astype("int32"),
             target_reduction=float(1 - MAX_TRIANGLES / len(mesh.faces)))
-        mesh = trimesh.Trimesh(vertices=v, faces=f)
+        mesh = trimesh.Trimesh(vertices=v, faces=f, process=False)
     if mesh.volume < 0:
         mesh.invert()  # outward normals, positive volume
     mesh.visual.vertex_colors = color_for(name, organ_alpha)
