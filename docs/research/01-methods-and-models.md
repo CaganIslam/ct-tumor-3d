@@ -5,8 +5,8 @@ abnormal focal region in a 3D CT scan (tumor, cyst, nodule, metastasis, stone,
 enlarged lymph node) as one class, without naming its type, and which ready
 models do we compare against or reuse?
 
-Method: ten literature and market sweeps with Grok (raw outputs in the project
-folder, `research/grok/out/r1-*.md` and `r2-*.md`), then 42 decision-critical
+Method: ten literature and market sweeps with Grok (the raw outputs are
+not in this repository), then 42 decision-critical
 claims checked against primary sources (dataset pages, Hugging Face, Zenodo,
 GitHub, TCIA, arXiv): 32 confirmed, 9 partly correct and corrected below, 1 not
 verifiable. Marks used here: **[V]** checked against the primary source,
@@ -89,9 +89,9 @@ A GPU server (department server or TRUBA) is required before this step.
 | ULS+ | doctor click step | click-centered 128x128x64 crop | Hugging Face says CC BY-NC-SA, Zenodo says CC BY-SA; treat as non-commercial **[V]** | ULS23 test Dice 0.78 vs 0.74 for the ULS23 baseline; nnU-Net ResEnc L **[V]** |
 | ULS23 baseline | doctor click step | click-centered 256x256x128 crop | CC BY 4.0, nnU-Net v2 **[V]** | test Dice 0.703 **[V]** |
 | LesionLocator | doctor click and box step | point or 3D box | code GPL-3.0, weights CC BY-NC-SA, 14.1 GB, runs on Apple silicon with `-device mps` **[V]** | point 79.71, box 83.26 mean Dice on six held-out sets **[V]** |
-| nnInteractive | doctor step, reference | point, box, scribble, lasso | needs an NVIDIA GPU | compared in CMPE 537 |
+| nnInteractive | doctor step, reference | point, box, scribble, lasso | made for an NVIDIA GPU; it also ran on Apple silicon here | compared in a separate course project (CMPE 537) |
 
-The comparison of the promptable models is the CMPE 537 term project; this
+The comparison of the promptable models belongs to that course project; this
 project reuses its result.
 
 ## How we will measure
@@ -111,7 +111,7 @@ project reuses its result.
 ## Risks
 
 - Lesion types that a dataset leaves unlabeled inside its own scope (for
-  example liver cysts in a liver tumor set) still act as wrong negatives.
+  example liver cysts in a liver tumor set) still count as background.
   Mitigation: pseudo-labels from ready models, or a narrower scope.
 - Weak coverage of bone, head and neck and brain lesions (see the inventory).
 - GPU access is the blocking dependency for training.

@@ -11,6 +11,17 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-22 - End of the first term: documents checked
+
+- What changed:
+  - README links the video;
+  - BLUEPRINT describes the end of the term: which decisions were taken, what happened to the risks, what is open for the
+    follow-up course. Before, it still listed the plans of November;
+  - references to files that are not in the repository are gone;
+  - small fixes: a session approved at round 0 now stores its real round limit, a click on an empty diameter does nothing,
+    four docstrings match the code.
+- Verification: 35 tests pass, every link opens. The code behind the reported numbers was read again; no number changed.
+
 ## 2026-12-22 - Regions with a curved shape are shown, and the click test runs up to the 3D model
 
 - What changed:
@@ -90,7 +101,7 @@
   - `src/review_loop.py` repeats it on the whole scan, on the whole tumor, with
     the suggestions the page ticks: 36 of 52 reach Dice 0.85 without a
     correction click (30 as the page opens, 6 after a wrong suggestion is
-    unticked), 0.65 clicks on average against 1.52 from an empty scan, 49 of 52
+    unticked; 29 and 7 in the newer run above), 0.65 clicks on average against 1.52 from an empty scan, 49 of 52
     within five clicks in both arms. Use these numbers, not 38 of 51, 0.98 and
     1.80;
   - CancerVerse without the 5 cut tumors: 15 of 153 without a click, 53 after
@@ -184,7 +195,8 @@
     vs 16 of 51 (p = 0.0005); model C is not a valid comparison (see 2026-12-22);
   - zero-click loop on Adrenal-ACC (51 tumours, nnInteractive, up to five
     clicks): 38 reach Dice 0.85 without a click; 0.98 clicks per tumour on
-    average against 1.80 when the loop starts from a click;
+    average against 1.80 when the loop starts from a click (corrected on
+    2026-12-22: 36 of 52, 0.65 and 1.52);
   - lesions below 5 mL stay weak: on CancerVerse the finder alone reaches a
     Dice of 0.26 on them.
 - Notes for next time:

@@ -478,7 +478,7 @@ function numbers() {
   $("dice").textContent = r && r.dice_reference !== undefined ? r.dice_reference.toFixed(2) : "\u2013";
   marks(); buttons();
 }
-$("toAxis").onclick = () => { const e = S.r.long_axis.ends_mm; if (S.planes !== 1) $("planes").click(); goTo(e[0].map((v, i) => (v + e[1][i]) / 2)); };
+$("toAxis").onclick = () => { if (!S.r || !S.r.long_axis) return; const e = S.r.long_axis.ends_mm; if (S.planes !== 1) $("planes").click(); goTo(e[0].map((v, i) => (v + e[1][i]) / 2)); };
 
 function buttons() {
   const can = S.open && !S.done && !S.busy, model = S.info && S.info.model_ready;

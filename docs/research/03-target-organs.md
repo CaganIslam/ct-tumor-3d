@@ -3,8 +3,8 @@
 Date: 16 November 2026. The region finder is evaluated in CMPE 491 on the
 adrenal glands and the spleen: solid organs with public radiologist tumor
 masks but few published results. Marks: **[V]** checked against the primary
-source, **[G]** reported by a literature sweep only (raw outputs in the project
-folder, `research/grok/out/r3-*.md`).
+source, **[G]** reported by a literature sweep only (the raw outputs are
+not in this repository).
 
 ## Why these two
 
