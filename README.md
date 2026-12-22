@@ -53,7 +53,7 @@ python3.11 -m venv .venv
 sharing derived work. Its suggestions for the 52 usable patients of this data set are in the release:
 
 ```sh
-curl -L -o suggestions.zip https://github.com/CaganIslam/ct-tumor-3d/releases/download/v1.0/suggestions_adrenal_acc.zip
+curl -L -o suggestions.zip https://github.com/CaganIslam/ct-tumor-3d/releases/download/v1.1/suggestions_adrenal_acc.zip
 unzip -q suggestions.zip -d out
 ```
 
@@ -87,13 +87,15 @@ ready after five clicks counts as six.
 | Test | Tumors | Ready with no correction click | Ready within five clicks | Average clicks, with suggestion / from an empty scan |
 |---|---|---|---|---|
 | Adrenal-ACC-Ki67-Seg (another hospital, large tumors) | 52 | 36 | 49 | 0.65 / 1.52 |
-| CancerVerse, 5 mL or more | 51 | 14 | 41 | 2.45 / 3.02 |
-| CancerVerse, under 5 mL | 102 | 1 | 12 | 5.62 / 5.68 |
+| CancerVerse patients kept out of the training, 5 mL or more | 51 | 14 | 41 | 2.45 / 3.02 |
+| CancerVerse patients kept out of the training, under 5 mL | 102 | 1 | 12 | 5.62 / 5.68 |
 
-- Of the 36, 30 were ready as the page opened and 6 after a wrong suggestion was unticked. If every untick counts as a
-  click, the average is 1.15 instead of 0.65.
+- Of the 36, 29 were ready as the page opened and 7 after a wrong suggestion was unticked. If every untick counts as a
+  click, the average is 1.19 instead of 0.65.
 - One click takes a median of 1.4 s on the laptop.
-- Every tumor model is within 0.51% of the volume of its outline.
+- Every tumor model is within 0.51% of the volume of its outline. In the Adrenal-ACC test every patient went the whole
+  way, from the suggestion over the clicks to the 3D model.
+- The ready outlines are too large: 32 of the 36 are larger than the expert's, and the volume differs by 13% (median).
 - The finder found 46 of the 52 Adrenal-ACC tumors; the same network trained only on adrenal and spleen scans found 36.
 
 **Limits.** Small tumors are still hard. No study with doctors has been done yet: a first try with an intern doctor (five

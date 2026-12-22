@@ -28,7 +28,7 @@ the project may show.
 | 1 | Patient 041 | Warm-up: one suggestion, already close to the expert mask; learn the page and confirm | 0.94 |
 | 2 | Patient 002 | One suggestion ticked, two small spots left out; one add or remove click helps | 0.89 |
 | 3 | Patient 015 | False alarm: two suggestions are ticked, the one near the spleen is wrong; untick it | 0.35 with both, 0.90 without the wrong one |
-| 4 | Patient 045 | Miss: the page says that no tumor was found; the clinician finds it and adds it with clicks | 0 (about 0.84 after five simulated clicks) |
+| 4 | Patient 045 | Miss: the page has no suggestion; the clinician finds it and adds it with clicks | 0 (0.93 after three simulated clicks) |
 | 5 | Patient 050 | Large tumour (about 1.6 L), finder alone is good; look at the 3D model (enlarge) | 0.95 |
 
 The Dice values come from the expert mask and stay off the page in the session; they are only in the logs.

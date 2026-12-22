@@ -36,7 +36,7 @@ def load_prob(path, ref_shape):
     return prob
 
 
-def find_candidates(prob, spacing, affine=None, threshold=0.5, min_volume_ml=0.05, organs=None):
+def find_candidates(prob, spacing, affine=None, threshold=0.5, min_volume_ml=0.05, organs=None, scope=None):
     ml = float(np.prod(spacing)) / 1000.0
     cc, n = ndimage.label(prob >= threshold, structure=FULL)
     out = []
@@ -58,6 +58,8 @@ def find_candidates(prob, spacing, affine=None, threshold=0.5, min_volume_ml=0.0
                 if k > best_n:
                     best, best_n = name, k
             cand["organ"] = best
+        if scope:  # share of the region inside each target organ's area
+            cand["in_scope"] = {name: round(float(m[sl][comp].mean()), 3) for name, m in scope.items()}
         out.append(cand)
     out.sort(key=lambda d: -d["max_prob"])
     for rank, cand in enumerate(out, start=1):

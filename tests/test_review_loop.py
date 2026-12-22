@@ -34,7 +34,7 @@ def cube():
 def test_a_good_suggestion_needs_no_click():
     t = cube()
     model = HalfThenAll(t)
-    assert arm(model, t, t.copy(), None, 0.85, 5) == [1.0]
+    assert arm(model, t, t.copy(), None, 0.85, 5)[0] == [1.0]
     assert model.initial == "not set"  # the click model was not used
 
 
@@ -42,7 +42,7 @@ def test_clicks_go_on_until_the_outline_is_ready():
     t = cube()
     small = t.copy()
     small[8:] = False
-    out = arm(HalfThenAll(t), t, small, None, 0.85, 5)
+    out = arm(HalfThenAll(t), t, small, None, 0.85, 5)[0]
     assert len(out) == 3 and out[0] < 0.85 and out[-1] == 1.0  # the start, then two clicks
-    assert len(arm(HalfThenAll(t), t, None, first_prompt(t), 0.85, 5)) == 2  # an empty scan has no start value
-    assert len(arm(HalfThenAll(t), t, None, first_prompt(t), 0.85, 1)) == 1  # and stops at the limit
+    assert len(arm(HalfThenAll(t), t, None, first_prompt(t), 0.85, 5)[0]) == 2  # an empty scan has no start value
+    assert len(arm(HalfThenAll(t), t, None, first_prompt(t), 0.85, 1)[0]) == 1  # and stops at the limit
