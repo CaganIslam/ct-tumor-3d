@@ -107,6 +107,22 @@ The scripts are flat; there is no package to install.
   adapter, a regression test on two reference cases, and a check of the
   selected test cases against the training lists of the models.
 
+## Training the finder: what to get right
+
+The network is nnU-Net's residual encoder (preset M), unchanged. Large benchmarks find that well-configured CNN U-Nets
+match or beat transformer and Mamba networks (nnU-Net Revisited, MICCAI 2024), and nnInteractive builds on the same
+family. The work was in the data, and three things decide whether a run can be repeated:
+
+- **Orientation.** The data sets store their files in different orientations, and a mask file does not always use the
+  orientation of its scan. Scan and mask are both turned to RAS before anything else, and the mask is matched to the
+  scan through the affines (`mask_like` in `hpc/prep_finder_data.py`, `tests/test_prep_orientation.py`). A run whose
+  labels are flipped trains without an error message; look at a few cases and at the validation Dice of every source
+  data set, not only at the mean.
+- **Crop to the scope.** Each scan is cropped to the organs its data set really labels, plus a margin; the rest gets the
+  ignore label. This keeps unlabeled lesions out of the background and makes the data small enough for the server.
+- **Disk quota.** The server gives 80 GB. Scans are downloaded one at a time, prepared, and deleted, so only the crops
+  stay. The job order is in `hpc/README.md`.
+
 ## Constraints (the "always / never" list)
 
 - Always: report the deviation between mesh volume and mask volume with every
