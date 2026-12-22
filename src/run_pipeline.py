@@ -173,8 +173,8 @@ def main():
     p.add_argument("--redo", default="", help="comma-separated steps to run again even if done")
     p.add_argument("--model", default="nninteractive")
     p.add_argument("--device", default="auto", help="device of the promptable model")
-    p.add_argument("--device-organs", default="mps", help="device of TotalSegmentator")
-    p.add_argument("--totalseg", default=os.environ.get("TOTALSEG", "TotalSegmentator"))
+    p.add_argument("--device-organs", default="auto", help="device of TotalSegmentator (gpu, mps, cpu)")
+    p.add_argument("--totalseg", default="", help="TotalSegmentator command (default: $TOTALSEG or this environment's)")
     p.add_argument("--finder-dir", default="",
                    help="folder with <case>.nii.gz candidate masks of the region finder (round 0); optional")
     p.add_argument("--max-rounds", type=int, default=5)

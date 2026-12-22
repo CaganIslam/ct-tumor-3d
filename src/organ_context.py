@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import glob
 import os
+import shutil
 import subprocess
+import sys
 
 import nibabel as nib
 import numpy as np
@@ -16,10 +18,26 @@ from scipy import ndimage
 ORGANS = ["adrenal_gland_left", "adrenal_gland_right", "kidney_left", "kidney_right", "liver", "spleen"]
 
 
-def run_totalsegmentator(ct_path: str, out_dir: str, totalseg: str, device: str = "mps",
+def find_totalsegmentator() -> str:
+    """The TotalSegmentator command: $TOTALSEG, else the one of this environment, else the one on the PATH."""
+    here = os.path.join(os.path.dirname(sys.executable), "TotalSegmentator")
+    return os.environ.get("TOTALSEG") or (here if os.path.exists(here) else shutil.which("TotalSegmentator")
+                                          or "TotalSegmentator")
+
+
+def organ_device(name: str = "auto") -> str:
+    """TotalSegmentator's name of the device: gpu (NVIDIA), mps (Apple silicon) or cpu."""
+    if name != "auto":
+        return name
+    from promptable import pick_device
+    return {"cuda": "gpu", "mps": "mps"}.get(pick_device().type, "cpu")
+
+
+def run_totalsegmentator(ct_path: str, out_dir: str, totalseg: str = "", device: str = "auto",
                          organs=ORGANS) -> list[str]:
     """Organ masks of the CT, one NIfTI file per organ, on the grid of the CT."""
     os.makedirs(out_dir, exist_ok=True)
+    totalseg, device = totalseg or find_totalsegmentator(), organ_device(device)
     cmd = [totalseg, "-i", ct_path, "-o", out_dir, "--roi_subset", *organs, "--device", device, "--quiet"]
     subprocess.run(cmd, check=True, capture_output=True)
     files = sorted(glob.glob(os.path.join(out_dir, "*.nii.gz")))

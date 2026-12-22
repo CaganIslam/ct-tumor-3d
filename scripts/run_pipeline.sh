@@ -1,6 +1,7 @@
 #!/bin/bash
 # Run the pipeline over a dataset, restarting the worker every few cases so that GPU memory is freed.
-# Usage: TOTALSEG=/path/to/TotalSegmentator scripts/run_pipeline.sh data/adrenal_acc/nifti out/adrenal_acc
+# Usage: bash scripts/run_pipeline.sh data/adrenal_acc/nifti out/adrenal_acc
+# TOTALSEG=/path/to/TotalSegmentator picks another installation of TotalSegmentator.
 cd "$(dirname "$0")/.."
 DATA=$1; OUT=$2; shift 2
 mkdir -p "$OUT"
