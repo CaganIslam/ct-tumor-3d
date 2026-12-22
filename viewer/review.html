@@ -440,8 +440,8 @@ const ml = (v) => v >= 100 ? v.toFixed(0) : v.toFixed(1);
 function spots() {
   const all = spotsOf(), sure = all.filter((c) => c.preselect || S.keep.has(c.rank)), rest = all.filter((c) => !sure.includes(c));
   const some = S.r && S.r.lesion_ml > 0, many = S.keep.size > 1 ? "s" : "";
-  $("foundTitle").textContent = some ? (S.done || !sure.length ? `Tumor${many}` : `Possible tumor${many}`) : (S.done ? "No tumor" : sure.length ? "No tumor selected" : "No tumor found");
-  $("foundNote").textContent = S.done ? "" : sure.length ? "Untick anything that is not tumor." : some ? "" : "If you see one, choose Add and click on it.";
+  $("foundTitle").textContent = some ? (S.done || !sure.length ? `Tumor${many}` : `Possible tumor${many}`) : (S.done ? "No tumor" : sure.length ? "No tumor selected" : S.info.candidates ? "No tumor found" : "No suggestion");
+  $("foundNote").textContent = S.done ? "" : sure.length ? "Untick anything that is not tumor." : some ? "" : "If you see a tumor, choose Add and click on it.";
   const rows = [...sure, ...(S.small ? rest : [])];
   $("spots").replaceChildren(...rows.map((c) => {
     const row = document.createElement("div"), box = document.createElement("input"), go = document.createElement("button"), v = document.createElement("span");

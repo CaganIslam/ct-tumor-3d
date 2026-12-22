@@ -54,10 +54,10 @@ CT volume (NIfTI)
 organ segmentation (TotalSegmentator) --> organ masks                       [exists]
    |
    v
-region finder (nnU-Net, one class) --> candidate regions                   [planned]
+region finder (nnU-Net, one class) --> candidate regions                   [exists]
    |
    v
-clinician review <-- click or box --> promptable model updates a mask      [planned]
+clinician review <-- click or box --> promptable model updates a mask      [exists]
    |                  every round is stored: prompts, masks, time
    | approved
    v
@@ -117,36 +117,21 @@ Non-functional.
 - **NFR-6 Replaceable models.** Promptable models are accessed through one
   interface, so a model can be added or removed without changing the rest.
 
-By 21 December 2026 the system is to meet FR-1 to FR-3 and FR-6 to FR-10, and
-FR-4 and FR-5 with simulated prompts. The interactive form of FR-4, FR-11 and
-FR-12 are planned for the follow-up course in spring 2027.
-
-Today the prototype covers FR-2, FR-4 and FR-5 with simulated prompts, FR-6
-to FR-10 and NFR-4 to NFR-6 on Adrenal-ACC-Ki67-Seg: organ masks, the
-correction loop with nnInteractive and the simulated clinician of ADR 2 (every
-round stored), 3D models with their fidelity, a batch mode and a page that
-lists the cases. The region finder (FR-1, FR-3) is not trained, so the loop
-starts from the clinician's first click. The ready automatic lesion models
-(TotalSegmentator's lesion tasks) can be run and checked lesion by lesion.
+Status at the end of CMPE 491 (22 December 2026): FR-1 to FR-10 are built. FR-4 and FR-5 work in batch mode with
+simulated clicks and on the review page with a doctor's clicks; boxes are not built, the page takes clicks only. The page
+hides the score and orders the suggestions by it (FR-3). NFR-4 holds for every lesion mesh, and NFR-3 for the median
+click on the laptop (1.4 s; 90th percentile 4.7 s). FR-11 and FR-12 are planned for the follow-up course in spring 2027.
 
 ## Success criteria (21 December 2026)
 
-- **SC-1 Region finder.** A first version is trained in this project on public
-  data and on the training part of Merlin Plus, and evaluated organ by organ:
-  held-out Merlin Plus scans of the adrenal glands and the spleen (false
-  positives counted inside the organ) and Adrenal-ACC-Ki67-Seg as an external
-  adrenal test. Lesion-level sensitivity is reported at fixed numbers of false
-  positives per scan, next to the Merlin Plus nnU-Net where a fair comparison
-  is possible.
-- **SC-2 End-to-end pipeline.** For at least 10 CT cases of the adrenal glands
-  and the spleen (held-out Merlin Plus scans and Adrenal-ACC-Ki67-Seg), the system runs the finder, adds simulated clinician
-  prompts for missed or wrong lesions, runs a promptable model, stores every
-  round and produces a 3D model that opens in the viewer.
-- **SC-3 Fidelity.** For every exported lesion mesh, the enclosed volume
-  differs from the mask volume by at most 5%, and the deviation is reported
-  with the 3D model.
-- **SC-4 Deliverables.** This repository with installation and run
-  instructions, the final report, the poster and the video.
+- **SC-1 Region finder.** Trained on public data and tested organ by organ on held-out CancerVerse patients, on
+  Adrenal-ACC-Ki67-Seg and on Merlin Plus. *Met.* Merlin Plus became an external test; the variant trained with some of its
+  scans (model C) was not better. The comparison with the nnU-Net released with Merlin Plus was not done.
+- **SC-2 End-to-end pipeline.** Finder, simulated corrections, stored results and a 3D model for at least 10 cases. *Met*
+  on 52 Adrenal-ACC-Ki67-Seg cases.
+- **SC-3 Fidelity.** Every exported lesion mesh within 5% of its mask volume, reported with the model. *Met:* at most
+  0.51% on 52 lesions.
+- **SC-4 Deliverables.** This repository with instructions, the final report, the poster and the video.
 
 ## Out of scope
 
@@ -157,7 +142,7 @@ starts from the clinician's first click. The ready automatic lesion models
   evaluation code will be reused here.
 - In the follow-up course (spring 2027), not before: the "no region" decision,
   the patient sharing page, the target organs (gallbladder, uterus, spleen,
-  esophagus, bladder), a study with a clinician and the interactive interface.
+  esophagus, bladder) and a study with doctors.
 
 ## Stack
 

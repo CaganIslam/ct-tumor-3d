@@ -11,6 +11,21 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-22 - The repository runs from a fresh clone
+
+- Issue: #9
+- What changed:
+  - README rewritten: what it does, five steps from the clone to the review page, results, limits. The commands behind the
+    numbers moved to `docs/REPRODUCE.md`;
+  - one environment: TotalSegmentator is in `requirements.txt`; its command and the device are found by themselves
+    (`src/organ_context.py`);
+  - release v1.0 holds the finder's suggestions for the 52 usable Adrenal-ACC patients. The trained finder stays private
+    (license of its training data);
+  - `src/new_case.py` works without a trained finder: the scan opens without suggestions and the page says so.
+- Verification: in an empty folder with a new environment, following the README with two patients: 33 tests pass, organ masks,
+  3D models and rounds in under 2 minutes, the page opens with the released suggestions; a scan without labels opens with
+  "No suggestion", one click outlines the tumor (194 mL, 2.5 s) and `Confirm` writes the mask and a closed mesh.
+
 ## 2026-12-22 - The review page redone for a doctor
 
 - Issue: #12
@@ -134,7 +149,7 @@
   - CancerVerse test: adrenal 46 (A) vs 47 (B) of 83; spleen 19 vs 13 of 28,
     false positives per scan in the spleen scope 0.78 vs 0.26;
   - Merlin Plus test (129 scans): adrenal 39 (A) vs 38 (B) of 78; spleen 30
-    vs 16 of 51 (p = 0.001); model C was not better than A;
+    vs 16 of 51 (p = 0.0005); model C was not better than A;
   - zero-click loop on Adrenal-ACC (51 tumours, nnInteractive, up to five
     clicks): 38 reach Dice 0.85 without a click; 0.98 clicks per tumour on
     average against 1.80 when the loop starts from a click;

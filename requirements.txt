@@ -1,13 +1,15 @@
 # Versions the prototype was run with (Python 3.11, macOS on Apple silicon).
-# Organ segmentation uses TotalSegmentator, installed separately (see README).
 nibabel==5.4.2
 numpy==2.4.6
 scipy==1.17.1
 scikit-image==0.26.0
 trimesh==5.1.0
 fast-simplification==0.2.0
+# organ masks; its weights download on first use
+TotalSegmentator==2.18.0
 # promptable model of the correction loop; its weights (CC BY-NC-SA 4.0) download on first use
 nnInteractive==2.7.0
+nnunetv2==2.9.0
 torch==2.15.0
 # reading the DICOM of Adrenal-ACC-Ki67-Seg (scripts/download_adrenal_acc.py, scripts/convert_adrenal_acc.py)
 SimpleITK==2.5.8

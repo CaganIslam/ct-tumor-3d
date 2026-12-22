@@ -23,27 +23,29 @@ src/
   candidates.py       candidate regions from a probability map, ranked
   froc.py             lesion-level FROC (self-test included)
   report_flags.py     lesion mentions of the target organs in report text (self-test included)
+  select_merlin_cases.py  choice of Merlin Plus cases
+  finder.py           the trained finder on one CT, or from a probability map of the server
+  new_case.py         a scan without labels: organ masks, organ meshes and, with a trained finder, suggestions
+  review_server.py    the review page's server: suggestions, clicks, 3D preview, confirm, log
+  measure.py          longest axial diameter of a mask
+  review_loop.py      clicks per tumor from the page's suggestions, with a simulated doctor
+  review_summary.py   summary of a session with a doctor
 scripts/
+  review.sh           starts the review page
   run_pipeline.sh     restarts run_pipeline.py every three cases (frees GPU memory)
   download_adrenal_acc.py, convert_adrenal_acc.py   Adrenal-ACC-Ki67-Seg from TCIA to NIfTI
   run_ready_lesion_models.sh   TotalSegmentator lesion tasks (ready-model baseline)
+  check_finder_slot.py   checks round 0 of the loop with made-up candidates
 viewer/
+  review.html         the review page (NiiVue, served from vendor/)
   index.html          static three.js page that loads a GLB file
   cases.html          table of a batch run with a link to each 3D model
-tests/                pytest: prompt simulator, loop with a toy model, mesh volume
-docs/                 living docs and decision records
+hpc/                  Slurm jobs that build, train and test the finder on the GPU server
+tests/                pytest: click simulator, loop with a toy model, review server, mesh volume
+docs/                 living docs and decision records; REPRODUCE.md has the commands behind the numbers
 ```
 
-The scripts are flat for now. They move into the modules below as those are built.
-
-| Module (planned) | Role |
-|---|---|
-| `finder` | trains the region finder (nnU-Net, one lesion class) and applies it; builds the label maps of the scope rule |
-| `session` | owns the state of a case and drives the loop; built as `session.py` and `run_pipeline.py` |
-| model adapters | one adapter per promptable model behind one interface; `promptable.py` has nnInteractive, LesionLocator and VISTA3D are planned |
-| `prompts` | prompt types and the clinician simulator; built as `prompts.py` (clicks; boxes and scribbles planned) |
-| meshing | mask to mesh, scene assembly for the viewer, fidelity check |
-| `evaluation` | reads the stored rounds and the exported meshes and computes the metrics; `evaluation.py` covers the batch run |
+The scripts are flat; there is no package to install.
 
 ## Patterns & methods we use
 
@@ -99,7 +101,7 @@ The scripts are flat for now. They move into the modules below as those are buil
 - **Naming:** `snake_case` for Python files; branches are
   `<type>/<area>/<slug>-<issue>`.
 - **Tests:** `pytest tests` covers the prompt simulator, the loop with a toy
-  model and the mesh volume of a small sphere. A change to the meshing code is
+  model, the review server and the mesh volume of a small sphere. A change to the meshing code is
   also verified by running it on a reference case and comparing the STL files
   and the fidelity numbers with the previous output. Planned: one test per model
   adapter, a regression test on two reference cases, and a check of the
@@ -112,7 +114,8 @@ The scripts are flat for now. They move into the modules below as those are buil
 - Always: keep CT data on the local machine or the university server.
 - Always: fix the random seeds of simulated prompts.
 - Always: write code, comments and docs in English.
-- Never: commit medical images, masks or generated models.
+- Never: commit scans, masks, trained weights or generated models. The one exception is the screenshot in the README
+  (Adrenal-ACC-Ki67-Seg, CC BY 4.0, with its source).
 - Never: output a diagnosis or an interpretation of the lesion.
 
 ## Tooling
