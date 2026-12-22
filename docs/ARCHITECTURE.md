@@ -11,6 +11,14 @@ src/
   mask_to_mesh.py     masks to one STL per structure and all.glb
   mesh_fidelity.py    mesh volume against mask volume (check, sweep)
   organ_metrics.py    TotalSegmentator kidney masks against expert labels
+  region_metrics.py   predicted regions against expert lesions, lesion by lesion
+  make_finder_labels.py   training label map with the scope rule (0, 1, ignore)
+  build_nnunet_dataset.py nnU-Net v2 raw dataset from a list of cases
+  candidates.py       candidate regions from a probability map, ranked
+  froc.py             lesion-level FROC (self-test included)
+  report_flags.py     lesion mentions of the target organs in report text (self-test included)
+scripts/
+  run_ready_lesion_models.sh   TotalSegmentator lesion tasks (ready-model baseline)
 viewer/
   index.html          static three.js page that loads a GLB file
 docs/                 living docs and decision records
@@ -20,6 +28,7 @@ The scripts are flat for now. They move into the modules below as those are buil
 
 | Module (planned) | Role |
 |---|---|
+| `finder` | trains the region finder (nnU-Net, one lesion class) and applies it; builds the label maps of the scope rule |
 | `session` | owns the state of a case and drives the loop |
 | model adapters | one adapter per promptable model (nnInteractive, LesionLocator, VISTA3D) behind one interface |
 | `prompts` | prompt types and the clinician simulator (reused from the CMPE 537 project) |
@@ -44,6 +53,22 @@ The scripts are flat for now. They move into the modules below as those are buil
 - **Model access:** an adapter takes the cropped volume, the list of prompts and
   the previous mask, and returns a new mask. Nothing else in the system knows
   which model runs.
+- **Scope rule for training labels:** every training case of the region finder
+  has the values 0 (background inside the scope), 1 (lesion) and the ignore
+  label (everything outside the scope). The scope is the union of the
+  TotalSegmentator masks of the organs in which the dataset labels every
+  lesion, dilated by a margin; lesion voxels are always 1. The ignore label
+  must be the highest label value and be named `ignore` in `dataset.json`.
+- **Detection metrics:** false positives are counted only inside a scope where
+  every lesion is labeled; outside it they cannot be judged.
+- **Mesh export:** the marching-cubes iso-level is chosen so that the surface
+  encloses the mask volume; Taubin smoothing uses nu > lambda; organs are
+  exported semi-transparent, lesions opaque.
+- **Report-guided scope:** for datasets that leave some lesions unannotated
+  (Merlin Plus), an organ whose report mentions a lesion without a mask is
+  ignored.
+- **Merlin data:** images, masks and models trained on them never enter this
+  repository or public figures (license).
 - **Units:** millimeters for coordinates, milliliters for volumes.
 - **Script output:** measurements are printed as one JSON object per line.
 - **Naming:** `snake_case` for Python files; branches are

@@ -2,10 +2,12 @@
 
 Doctor-in-the-loop 3D tumor modeling from CT.
 
-A clinician marks a tumor on a CT scan with a click or a box. A promptable
-segmentation model proposes a mask, the clinician corrects it, and the approved
-mask becomes a 3D model of the organ and the tumor that can be explored in a
-browser. The purpose is education and visualization. The system gives no
+A region finder trained in this project marks candidate lesions in a CT scan
+on its own, as one class and without naming their type. Where it is wrong or
+misses a lesion, the clinician clicks on the lesion or draws a box around it,
+and a promptable segmentation model segments it. The approved masks become a 3D
+model of the organs and the lesions that can be explored in a browser. The
+purpose is education, visualization and communication. The system gives no
 diagnosis.
 
 This is my senior project (CMPE 491) at the Department of Computer Engineering,
@@ -15,18 +17,25 @@ Boğaziçi University, fall 2026.
 
 ## Status
 
-Early prototype. The parts that exist run on a laptop. The central part, the
-loop in which a promptable model segments the tumor from the prompts of the
-clinician, is designed but not built.
+Early prototype. The parts that exist run on a laptop. The central parts, the
+region finder and the loop in which the clinician corrects it with a
+promptable model, are designed but not built. The region finder needs a GPU
+server for training.
 
 | Part | Status |
 |---|---|
 | Organ segmentation | run with the TotalSegmentator command line, not wrapped yet |
-| Mask to 3D model | `src/mask_to_mesh.py` |
+| Mask to 3D model, volume kept within 0.5% on three test cases | `src/mask_to_mesh.py` |
 | Fidelity check (mesh volume against mask volume) | `src/mesh_fidelity.py`, a separate script |
 | Organ masks against expert masks | `src/organ_metrics.py`, kidney only |
 | Viewer | `viewer/index.html` |
-| Promptable tumor segmentation (nnInteractive, LesionLocator, VISTA3D) | not implemented |
+| Ready automatic lesion models (TotalSegmentator lesion tasks) | `scripts/run_ready_lesion_models.sh` |
+| Lesion-level check of predicted regions | `src/region_metrics.py` |
+| Training labels with the scope rule, nnU-Net dataset builder | `src/make_finder_labels.py`, `src/build_nnunet_dataset.py` |
+| Candidate regions from a probability map; FROC metric | `src/candidates.py`, `src/froc.py` |
+| Report-guided scope (lesion mentions in report text) | `src/report_flags.py` |
+| Region finder (nnU-Net, one lesion class) | pipeline checked on three cases; not trained |
+| Promptable models for the correction step (nnInteractive, LesionLocator, ULS+) | not implemented |
 | Correction loop that stores every round | not implemented |
 | Prompt tools in the interface | not implemented |
 
@@ -93,7 +102,23 @@ OUT=out/case_00023
    .venv/bin/python src/organ_metrics.py $LABELS $OUT/organs
    ```
 
-5. Viewer. Serve the repository root and open the page with the model to show.
+5. Ready automatic lesion models: TotalSegmentator's liver lesion, lung nodule
+   and kidney cyst tasks (their weights download on first use), then a
+   lesion-by-lesion check against the expert labels. For KiTS23, the lesions
+   are labels 2 and 3, and the scope (where every lesion is labeled) is
+   labels 1 to 3.
+
+   ```sh
+   TOTALSEG=$(command -v TotalSegmentator) DEVICE=mps \
+     sh scripts/run_ready_lesion_models.sh out/ready_models $CT
+   R=out/ready_models/$(basename $CT .nii.gz)
+   .venv/bin/python src/region_metrics.py --labels $LABELS \
+     --lesion-labels 2 3 --scope-labels 1 2 3 \
+     --pred $R/liver_lesions/liver_lesions.nii.gz $R/lung_nodules/lung_nodules.nii.gz \
+       $R/kidney_cysts/kidney_cyst_left.nii.gz $R/kidney_cysts/kidney_cyst_right.nii.gz
+   ```
+
+6. Viewer. Serve the repository root and open the page with the model to show.
 
    ```sh
    python3 -m http.server 8000
@@ -112,11 +137,6 @@ non-commercial use only.
 ## Known gaps
 
 - The promptable model, the correction loop and the prompt tools do not exist yet.
-- `mask_to_mesh.py` writes opaque colors. The scene with one semi-transparent
-  kidney and its tumor, which the viewer was built for, was assembled by hand
-  in the prototype and is not reproducible from this repository yet.
-- The exported meshes have inverted face winding, so `mask_to_mesh.py` prints
-  negative volumes. `mesh_fidelity.py` uses the absolute value.
 - Mesh coordinates are voxel indices scaled by the voxel spacing. The
   orientation stored in the image header is not applied.
 - There are no automated tests yet.
@@ -125,12 +145,16 @@ non-commercial use only.
 
 The final deliverables are due on 21 December 2026. In order:
 
-1. Run one promptable model inside a pipeline that stores every round.
-2. Make the smoothing depend on the lesion size and report the fidelity with
+1. Train a first region finder on public data and evaluate it on a test set in
+   which every lesion is labeled.
+2. Connect the finder to the correction step with a promptable model and
+   simulated clinician prompts, storing every round.
+3. Make the smoothing depend on the lesion size and report the fidelity with
    every exported model.
-3. Run the pipeline end to end on at least 10 cases of a public test set.
+4. Run the pipeline end to end on at least 10 cases of the shared test sets.
 
-Details are in [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+Details are in [docs/BLUEPRINT.md](docs/BLUEPRINT.md). The survey behind the
+plan is in [docs/research/](docs/research/).
 
 ## License
 
