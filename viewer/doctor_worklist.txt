@@ -1,0 +1,6 @@
+# Clinician session cases, in this order (docs/CLINICIAN-SESSION.md). Adrenal-ACC, CC BY 4.0.
+Adrenal_Ki67_Seg_041  # warm-up: one proposal, already close to the expert mask (Dice 0.94 without clicks)
+Adrenal_Ki67_Seg_002  # one proposal kept and two small ones left out; one click helps (Dice 0.89 before)
+Adrenal_Ki67_Seg_015  # false alarm: two proposals checked, the one near the spleen is wrong; uncheck it
+Adrenal_Ki67_Seg_045  # miss: the finder proposes nothing; the clinician adds the lesion with clicks
+Adrenal_Ki67_Seg_050  # large tumour (about 1.6 L), finder alone gives Dice 0.95; for the 3D model

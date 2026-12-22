@@ -1,0 +1,8 @@
+/**
+ * Bundled by jsDelivr using Rollup v4.62.2 and esbuild v0.28.1.
+ * Original file: /npm/@lukeed/uuid@2.0.1/dist/index.mjs
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+for(var i=256,n=[],f;i--;)n[i]=(i+256).toString(16).substring(1);function o(){var r=0,t,e="";if(!f||i+16>256){for(f=Array(r=256);r--;)f[r]=256*Math.random()|0;r=i=0}for(;r<16;r++)t=f[i+r],r==6?e+=n[t&15|64]:r==8?e+=n[t&63|128]:e+=n[t],r&1&&r>1&&r<11&&(e+="-");return i++,e}export{o as v4};
+//# sourceMappingURL=/sm/4581c0a295005d36c3bc2610b1bddaa0233832710e255c72d22c54f157f78f27.map

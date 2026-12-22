@@ -1,0 +1,8 @@
+/**
+ * Bundled by jsDelivr using Rollup v4.62.2 and esbuild v0.28.1.
+ * Original file: /npm/array-equal@1.0.2/index.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var a,n;function _(){return n||(n=1,a=function(e,u){var t=e.length;if(e===u)return!0;if(t!==u.length)return!1;for(var r=0;r<t;r++)if(e[r]!==u[r])return!1;return!0}),a}var l=_();export{l as default};
+//# sourceMappingURL=/sm/08cbba64124bc98c73965906f659e9ee1b7b3d3fbff674314f9bd057dcdc07b7.map

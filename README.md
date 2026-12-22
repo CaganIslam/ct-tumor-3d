@@ -38,12 +38,13 @@ builds the 3D model of the accepted lesion (`viewer/review.html`).
 | Training labels with the scope rule, nnU-Net dataset builder | `src/make_finder_labels.py`, `src/build_nnunet_dataset.py` |
 | Candidate regions from a probability map; FROC metric | `src/candidates.py`, `src/froc.py` |
 | Report-guided scope (lesion mentions in report text) | `src/report_flags.py` |
-| Region finder (nnU-Net, one lesion class) | trained on 1,550 scans (`hpc/`); runs on one CT with `src/finder.py`; results in `docs/PROGRESS.md` |
+| Region finder (nnU-Net, one lesion class) | trained on 1,240 scans, 310 more for validation (`hpc/`); runs on one CT with `src/finder.py`; results in `docs/PROGRESS.md` |
 | Promptable models for the correction step | `src/promptable.py`: nnInteractive behind one interface; LesionLocator and ULS+ planned |
 | Correction loop that stores every round, with a simulated clinician | `src/session.py`, `src/prompts.py` |
 | Batch run end to end, resumable | `src/run_pipeline.py`, `scripts/run_pipeline.sh` |
 | Summary of a batch run | `src/evaluation.py`, `viewer/cases.html` |
 | Clinician review: worklist, finder proposals, click corrections, 3D model | `src/review_server.py`, `viewer/review.html` |
+| Clicks per tumor from the page's suggestions, on the whole tumor (simulated clicks) | `src/review_loop.py` |
 
 In the batch run the expert mask of the dataset stands in for the clinician:
 it decides where the simulated clinician clicks and when a mask is accepted
@@ -220,19 +221,37 @@ worklist (about 35 s for the organs and 35 s for the finder on the laptop):
 .venv/bin/python src/review_server.py --cases out/adrenal_acc out/new
 ```
 
-The page has a worklist, the axial, coronal and sagittal slices with window
-presets, the finder's proposals with their score, a 3D view, and add and remove
-clicks (`A`, `R`, undo with `Ctrl Z`). Accepting a mask builds the lesion mesh
-in scanner coordinates and reports its volume against the mask. Every action is
-logged with its time in `out/review/<case>/log.json`. The reference mask of the
-dataset can be shown for demonstrations only. The trained finder is not
-published (its training data are licensed for non-commercial use without
-redistribution).
+The page opens on the axial slice that holds the tumor's longest diameter, seen
+as in a radiology viewer (the patient's right on the left). The finder's
+suggestion is outlined and measured there; the panel on the right shows the 3D
+model, the longest axial diameter (RECIST long axis) and the volume. The doctor
+unticks what is not tumor, corrects the outline with `Add` or `Remove` and a
+click (keys `A`, `R`, `Esc`, undo with `Ctrl Z`) and presses `Confirm`. Scrolling
+or the arrow keys change the slice, pinching zooms, dragging with the right
+button changes the contrast, and `Show 3 planes` adds the coronal and sagittal
+slices. Confirming builds the tumor mesh in scanner coordinates and checks its
+volume against the mask; a confirmed case can be edited again from where it was
+left. Every action is logged with its time in `out/review/<case>/log.json`. With
+`?reference` in the address the page also shows the Dice against the expert mask,
+for demonstrations only. NiiVue is served from `viewer/vendor/`, so the page works
+without internet. The trained finder is not published (its training data are
+licensed for non-commercial use without redistribution).
+
+`scripts/review.sh` starts the server and opens the page. With `--doctor` it
+runs a clinician session (`docs/CLINICIAN-SESSION.md`): five chosen cases in a
+fixed order, no reference mask or Dice on the page, logs and a feedback form in
+`out/review_doctor`, summarised by `src/review_summary.py`:
+
+```sh
+scripts/review.sh --doctor --reviewer radiologist-1
+.venv/bin/python src/review_summary.py out/review_doctor
+```
 
 ## Known gaps
 
 - In the batch run the prompts come from a simulator; the review page takes
-  real clicks but has not been tried by a clinician yet.
+  real clicks. A first try with an intern doctor (21 December 2026, five cases, no
+  corrections made) is not counted as a result; a study with doctors is still open.
 - The finder is weak on lesions below 5 mL.
 - The batch run writes its meshes in scanner coordinates (RAS, mm) and the
   viewer shows them from the front (`frame=ras`). `src/mask_to_mesh.py` on its
