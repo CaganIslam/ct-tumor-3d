@@ -136,16 +136,10 @@ def write_outputs(case, ct, prob, organs, scope_r, out_dir, cand_threshold, extr
     q = np.asarray(np.round(np.clip(prob, 0, 1) * 255), dtype=np.uint8)
     nib.save(nib.Nifti1Image(q, ct.affine, hdr), os.path.join(out_dir, f"{case}_prob.nii.gz"))
     nib.save(nib.Nifti1Image((prob >= 0.5).astype(np.uint8), ct.affine, hdr), os.path.join(out_dir, f"{case}.nii.gz"))
-    cands = find_candidates(prob, spacing, ct.affine, threshold=cand_threshold, min_volume_ml=0.0, organs=organs)
     scope_ct = {g: from_ras(m, ct.affine) for g, m in scope_r.items()}
-    cc, _ = ndimage.label(prob >= cand_threshold, structure=np.ones((3, 3, 3), dtype=bool))
+    cands = find_candidates(prob, spacing, ct.affine, threshold=cand_threshold, min_volume_ml=0.0, organs=organs, scope=scope_ct)
     for c in cands:
         c["found"] = c["max_prob"] >= 0.5
-        v = tuple(int(round(x)) for x in c["centroid_voxel"])
-        lab = cc[v] if cc[v] else None
-        if lab is not None:
-            comp = cc == lab
-            c["in_scope"] = {g: round(float(m[comp].mean()), 3) for g, m in scope_ct.items()}
     rec = {"case": case, "model": "region finder A (nnU-Net ResEnc M, fold 0)", "cand_threshold": cand_threshold,
            "score_threshold": 0.5, "candidates": cands, **extra}
     json.dump(rec, open(os.path.join(out_dir, f"{case}_candidates.json"), "w"), indent=1)

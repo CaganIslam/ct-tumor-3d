@@ -11,6 +11,24 @@
 - Notes for next time: <anything that will save future-you time>
 -->
 
+## 2026-12-22 - Regions with a curved shape are shown, and the click test runs up to the 3D model
+
+- What changed:
+  - The finder decided from the centre of a region whether it touches an organ. The centre of a curved region can lie
+    outside the region, and then the page did not show it. `src/candidates.py` now measures the share of the region itself
+    (with a test).
+  - In the 52 Adrenal-ACC patients 47 regions had a wrong value; two of them were large enough to be shown: patient 009
+    (55.6 mL, in the wrong place) and patient 029 (4.6 mL, also wrong). The released suggestions are corrected in v1.1.
+  - `src/review_loop.py` also stores the clicks, builds the 3D model of the corrected outline and measures the distance
+    between the two surfaces.
+- Result of the new run at Dice 0.85 (52 tumors, at most five clicks; this replaces the first run of "The review page redone for a doctor"):
+  - unchanged: 36 ready with no correction click, 49 within five, 0.65 clicks on average against 1.52 from an empty scan;
+  - 29 of the 36 were ready as the page opened (30 before), 7 after an untick; 28 unticks in 20 patients; 1.19 if every
+    untick counts as a click (1.15 before). With unticks counted the suggestion is better in 27, equal in 15 and worse in
+    10 tumors;
+  - all 52 outlines became a 3D model; volume within 0.36%; 51 surfaces closed, in patient 006 the surface touches itself
+    along one edge; mean distance between model and outline 0.86 mm (median over the patients).
+
 ## 2026-12-22 - Model C does not count
 
 - What changed: `hpc/prep_finder_data.py` now turns every mask to the voxel order of its scan (`mask_like`, with a test).

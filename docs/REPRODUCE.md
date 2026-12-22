@@ -35,7 +35,9 @@ Needs the suggestions of the finder in `out/finder_A` (from the release, or made
 ```
 
 One JSON per patient: the Dice as the page opens, the wrong suggestions that are unticked, and the Dice after every click,
-once from the suggestion and once from an empty scan. The whole tumor is scored. The older server job
+once from the suggestion and once from an empty scan. The whole tumor is scored; if the expert's mask has separate pieces,
+only the largest piece. The corrected outline then becomes a 3D model, and its volume and surface are compared with the
+outline. `--accept 0.9` repeats the test with the stricter limit. The older server job
 (`hpc/loop_finder.py`) scored only the part of a tumor inside the searched crop; its numbers for CancerVerse are used only
 for the 153 of 158 tumors that lie fully inside the crop.
 
