@@ -28,6 +28,8 @@
     10 tumors;
   - all 52 outlines became a 3D model; volume within 0.36%; 51 surfaces closed, in patient 006 the surface touches itself
     along one edge; mean distance between model and outline 0.86 mm (median over the patients).
+- The same test with the stricter limit of Dice 0.90 (`--accept 0.9`): 20 of 52 ready with no click, 46 within five (45 from an
+  empty scan), 1.60 clicks on average against 2.27, and 2.13 if every untick counts as a click.
 
 ## 2026-12-22 - Model C does not count
 
