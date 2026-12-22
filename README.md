@@ -98,8 +98,8 @@ ready after five clicks counts as six.
 - The ready outlines are too large: 32 of the 36 are larger than the expert's, and the volume differs by 13% (median).
 - The finder found 46 of the 52 Adrenal-ACC tumors; the same network trained only on adrenal and spleen scans found 36.
 
-**Limits.** Small tumors are still hard. No study with doctors has been done yet: a first try with an intern doctor (five
-patients, no corrections made) is not counted as a result.
+**Limits.** Small tumors are still hard. No study with doctors has been done yet. A doctor who saw the page
+found it simple and useful, but that was an informal look, not a study.
 
 How each number was measured is in [docs/PROGRESS.md](docs/PROGRESS.md); how to run the measurements again is in
 [docs/REPRODUCE.md](docs/REPRODUCE.md).
