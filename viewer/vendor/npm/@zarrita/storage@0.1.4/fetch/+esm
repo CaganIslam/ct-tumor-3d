@@ -1,0 +1,8 @@
+/**
+ * Bundled by jsDelivr using Rollup v4.62.2 and esbuild v0.28.1.
+ * Original file: /npm/@zarrita/storage@0.1.4/dist/src/fetch.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+function h(t,n,e,r={}){return n!==void 0&&e!==void 0&&(r={...r,headers:{...r.headers,Range:`bytes=${n}-${n+e-1}`}}),fetch(t,r)}function c(t,n){return{...t,...n,headers:{...t.headers,...n.headers}}}function i(t,n){const e=typeof t=="string"?new URL(t):t;e.pathname.endsWith("/")||(e.pathname+="/");const r=new URL(n.slice(1),e);return r.search=e.search,r}async function f(t){if(t.status!==404){if(t.status===200||t.status===206)return new Uint8Array(await t.arrayBuffer());throw new Error(`Unexpected response status ${t.status} ${t.statusText}`)}}async function d(t,n,e,r){if(r)return fetch(t,{...e,headers:{...e.headers,Range:`bytes=-${n}`}});let s=await fetch(t,{...e,method:"HEAD"});if(!s.ok)return s;let u=s.headers.get("Content-Length"),a=Number(u);return h(t,a-n,a,e)}class l{url;#e;#t;constructor(n,e={}){this.url=n,this.#e=e.overrides??{},this.#t=e.useSuffixRequest??!1}#n(n){return c(this.#e,n)}async get(n,e={}){let r=i(this.url,n).href,s=await fetch(r,this.#n(e));return f(s)}async getRange(n,e,r={}){let s=i(this.url,n),u=this.#n(r),a;return"suffixLength"in e?a=await d(s,e.suffixLength,u,this.#t):a=await h(s,e.offset,e.length,u),f(a)}}export{l as default};
+//# sourceMappingURL=/sm/21aeffec0615dda9b2b8fe43b87bf18dcb88214dcf52a7c0cb8d36a8290a64e3.map
